@@ -8,18 +8,27 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Kulla Brand Colors - Green & Brown
-        'kulla-dark-green': '#2D5016',
-        'kulla-green': '#4A7C2C',
-        'kulla-light-green': '#6BA63B',
-        'kulla-brown': '#8B6F47',
-        'kulla-light-brown': '#B8956A',
-        'kulla-cream': '#F5F1E8',
-        'kulla-off-white': '#FFFAF0',
+        'kulla-emerald-900': '#1C1917', // New Primary
+        'kulla-emerald-800': '#292524',
+        'kulla-emerald-700': '#44403C', // New Secondary
+        'kulla-emerald-600': '#57534E',
+        'kulla-emerald-500': '#78716C',
+        'kulla-gold-700': '#A16207',
+        'kulla-gold-600': '#CA8A04', // New Accent
+        'kulla-gold-500': '#EAB308',
+        'kulla-gold-400': '#FACC15',
+        'kulla-gold-300': '#FEF08A',
+        'kulla-cream': '#FAFAF9',    // New Background
+        'kulla-warm': '#F5F5F4',
       },
       fontFamily: {
-        sans: ['Geist', 'system-ui', 'sans-serif'],
-        display: ['Geist', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'serif'],
+      },
+      boxShadow: {
+        'glow-gold': '0 0 20px rgba(212, 160, 23, 0.25)',
+        'card': '0 4px 20px rgba(0, 0, 0, 0.06)',
+        'card-hover': '0 12px 40px rgba(0, 0, 0, 0.12)',
       },
     },
   },

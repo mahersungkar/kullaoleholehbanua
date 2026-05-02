@@ -1,16 +1,23 @@
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/next'
+import { Cormorant, Montserrat } from 'next/font/google'
 import './globals.css'
 import { CartProvider } from '@/context/cart-context'
 
-const _geist = Geist({ subsets: ["latin"] });
-const _geistMono = Geist_Mono({ subsets: ["latin"] });
+const cormorant = Cormorant({ 
+  subsets: ['latin'],
+  variable: '--font-display',
+  display: 'swap',
+})
+
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  variable: '--font-sans',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
-  title: 'KULLA - Oleh-Oleh Khas Kalimantan',
-  description: 'Marketplace terpercaya untuk oleh-oleh khas Kalimantan berkualitas premium',
-  generator: 'v0.app',
+  title: 'KULLA oleh-oleh banua | Premium Marketplace',
+  description: 'Premium marketplace untuk oleh-oleh khas Kalimantan. Temukan berlian, amplang, kopi, dan kerajinan autentik.',
   icons: {
     icon: [
       {
@@ -36,12 +43,11 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="id" className="bg-kulla-off-white">
-      <body className="font-sans antialiased">
+    <html lang="id" className="scroll-smooth">
+      <body className={`${montserrat.variable} ${cormorant.variable} font-sans antialiased bg-[var(--background)] text-[var(--foreground)] min-h-screen selection:bg-[var(--primary)] selection:text-white`}>
         <CartProvider>
           {children}
         </CartProvider>
-        {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )

@@ -1,0 +1,65 @@
+import Image from 'next/image'
+import Link from 'next/link'
+
+export function CuratedSection() {
+  return (
+    <section id="koleksi" className="relative overflow-hidden bg-kulla-emerald-900 py-16 sm:py-24">
+      {/* Background pattern */}
+      <div
+        className="absolute inset-0 opacity-10"
+        style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M50 0 L100 50 L50 100 L0 50 Z' fill='none' stroke='%23d4a017' stroke-width='1'/%3E%3Cpath d='M50 20 L80 50 L50 80 L20 50 Z' fill='none' stroke='%23d4a017' stroke-width='1'/%3E%3Ccircle cx='50' cy='50' r='5' fill='%23d4a017'/%3E%3C/svg%3E")`,
+          backgroundSize: '60px 60px',
+        }}
+      />
+
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Big Headline */}
+        <div className="text-center mb-12">
+          <h2 className="font-display font-black text-3xl sm:text-5xl md:text-6xl leading-tight text-gradient-gold">
+            TEMUKAN KEUNIKAN KALIMANTAN,
+          </h2>
+          <h2 className="font-display font-black text-3xl sm:text-5xl md:text-6xl leading-tight text-white mt-2">
+            PILIH OLEH-OLEH IMPIANMU
+          </h2>
+          <div className="mx-auto mt-5 w-24 h-1 rounded-full bg-gradient-to-r from-transparent via-kulla-gold-500 to-transparent" />
+        </div>
+
+        {/* Overlapping Product Images */}
+        <div className="relative flex justify-center items-end min-h-[300px] sm:min-h-[400px] mb-12">
+          {/* Back Left */}
+          <div className="absolute left-[5%] sm:left-[10%] bottom-0 w-36 sm:w-52 h-44 sm:h-64 rounded-2xl overflow-hidden shadow-2xl transform -rotate-6 border-4 border-white/20 z-10 hover:z-30 hover:rotate-0 hover:scale-105 transition-all duration-500">
+            <Image src="/product_amplang.png" alt="Amplang" fill className="object-cover" />
+          </div>
+
+          {/* Back Right */}
+          <div className="absolute right-[5%] sm:right-[10%] bottom-0 w-36 sm:w-52 h-44 sm:h-64 rounded-2xl overflow-hidden shadow-2xl transform rotate-6 border-4 border-white/20 z-10 hover:z-30 hover:rotate-0 hover:scale-105 transition-all duration-500">
+            <Image src="/product_bag.png" alt="Tas Rotan" fill className="object-cover" />
+          </div>
+
+          {/* Front Center */}
+          <div className="relative w-44 sm:w-64 h-56 sm:h-80 rounded-2xl overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.5)] border-4 border-kulla-gold-500/50 z-20 hover:scale-105 transition-all duration-500">
+            <Image src="/product_doll.png" alt="Boneka Dayak" fill className="object-cover" />
+            {/* Gold badge overlay */}
+            <div className="absolute top-3 left-3 bg-kulla-gold-500 text-kulla-emerald-900 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider">
+              Pilihan Utama
+            </div>
+          </div>
+        </div>
+
+        {/* Description & CTA */}
+        <div className="text-center max-w-xl mx-auto">
+          <p className="text-white/70 text-base sm:text-lg leading-relaxed mb-8">
+            Kalimantan cultural style dipadukan dengan estetika modern — temukan koleksi eksklusif yang menggabungkan keindahan tradisional dengan sentuhan masa kini.
+          </p>
+          <Link
+            href="#catalog"
+            className="inline-flex items-center gap-2 bg-kulla-gold-500 hover:bg-kulla-gold-400 text-kulla-emerald-900 font-black text-base px-10 py-4 rounded-full transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_24px_rgba(212,160,23,0.4)]"
+          >
+            Belanja Sekarang
+          </Link>
+        </div>
+      </div>
+    </section>
+  )
+}

@@ -3,81 +3,61 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Kulla Brand Colors */
 :root {
-  --background: #FFFAF0;
-  --foreground: #2D5016;
-  --card: #FFFFFF;
-  --card-foreground: #2D5016;
-  --popover: #FFFFFF;
-  --popover-foreground: #2D5016;
-  --primary: #4A7C2C;
-  --primary-foreground: #FFFAF0;
-  --secondary: #8B6F47;
-  --secondary-foreground: #FFFAF0;
-  --muted: #E8E4D8;
-  --muted-foreground: #8B6F47;
-  --accent: #B8956A;
+  --background: #FAFAF9;
+  --foreground: #0C0A09;
+  --card: rgba(255, 255, 255, 0.6);
+  --card-foreground: #0C0A09;
+  --popover: rgba(255, 255, 255, 0.8);
+  --popover-foreground: #0C0A09;
+  --primary: #1C1917;
+  --primary-foreground: #FAFAF9;
+  --secondary: #44403C;
+  --secondary-foreground: #FAFAF9;
+  --muted: #F5F5F4;
+  --muted-foreground: #78716C;
+  --accent: #CA8A04;
   --accent-foreground: #FFFFFF;
-  --destructive: #DC2626;
+  --destructive: #EF4444;
   --destructive-foreground: #FFFFFF;
-  --border: #D1CCC3;
-  --input: #F5F1E8;
-  --ring: #4A7C2C;
-  --chart-1: #2D5016;
-  --chart-2: #4A7C2C;
-  --chart-3: #6BA63B;
-  --chart-4: #8B6F47;
-  --chart-5: #B8956A;
-  --radius: 0.625rem;
-  --sidebar: #2D5016;
-  --sidebar-foreground: #FFFAF0;
-  --sidebar-primary: #4A7C2C;
-  --sidebar-primary-foreground: #FFFAF0;
-  --sidebar-accent: #8B6F47;
-  --sidebar-accent-foreground: #FFFAF0;
-  --sidebar-border: #4A7C2C;
-  --sidebar-ring: #6BA63B;
+  --border: rgba(231, 229, 228, 0.5);
+  --input: #E7E5E4;
+  --ring: #CA8A04;
+  --radius: 0.75rem;
+  
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+  --shadow-lg: 0 10px 15px rgba(0,0,0,0.1);
+  --shadow-xl: 0 20px 25px rgba(0,0,0,0.15);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  --background: #0C0A09;
+  --foreground: #FAFAF9;
+  --card: rgba(28, 25, 23, 0.6);
+  --card-foreground: #FAFAF9;
+  --popover: rgba(28, 25, 23, 0.8);
+  --popover-foreground: #FAFAF9;
+  --primary: #FAFAF9;
+  --primary-foreground: #1C1917;
+  --secondary: #44403C;
+  --secondary-foreground: #FAFAF9;
+  --muted: #292524;
+  --muted-foreground: #A8A29E;
+  --accent: #CA8A04;
+  --accent-foreground: #FFFFFF;
+  --destructive: #7F1D1D;
+  --destructive-foreground: #FEF2F2;
+  --border: rgba(68, 64, 60, 0.5);
+  --input: #44403C;
+  --ring: #CA8A04;
 }
 
 @theme inline {
-  --font-sans: 'Geist', 'Geist Fallback';
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback';
+  --font-sans: var(--font-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-display: var(--font-display);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -97,11 +77,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -114,6 +89,23 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  /* ——— KULLA Brand Tokens ——— */
+  /* Emerald */
+  --color-kulla-emerald-900: #064e3b;
+  --color-kulla-emerald-800: #065f46;
+  --color-kulla-emerald-700: #047857;
+  --color-kulla-emerald-600: #059669;
+  --color-kulla-emerald-500: #10b981;
+  /* Gold */
+  --color-kulla-gold-700: #92400e;
+  --color-kulla-gold-600: #b45309;
+  --color-kulla-gold-500: #d4a017;
+  --color-kulla-gold-400: #f0c756;
+  --color-kulla-gold-300: #fde68a;
+  /* Neutrals */
+  --color-kulla-cream: #fdfbf5;
+  --color-kulla-warm: #faf8f2;
 }
 
 @layer base {
@@ -122,5 +114,51 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    line-height: 1.2;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ——— Utility Classes ——— */
+
+/* Gold gradient text */
+.text-gradient-gold {
+  background: linear-gradient(135deg, #d4a017 0%, #f0c756 50%, #d4a017 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Product card image hover */
+.product-card-img {
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.group:hover .product-card-img {
+  transform: scale(1.08);
+}
+
+/* Scroll fade-in */
+.fade-up {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1),
+              transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.fade-up.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Lantern swing animation */
+@keyframes swing {
+  from { transform: rotate(-6deg); }
+  to   { transform: rotate(6deg); }
 }
