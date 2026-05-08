@@ -38,6 +38,17 @@ CREATE TABLE banners (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
+-- 4. Create Site Content Table (For Dynamic Sections)
+CREATE TABLE site_content (
+  key TEXT PRIMARY KEY,
+  content JSONB NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- ==========================================
+-- SEED DATA (INITIAL DATA)
+-- ==========================================
+
 -- ==========================================
 -- SEED DATA (INITIAL DATA)
 -- ==========================================
@@ -83,6 +94,44 @@ INSERT INTO banners (title1, title2, description, image_url, link_url, button_te
   true
 );
 
+-- Insert Initial Site Content
+INSERT INTO site_content (key, content) VALUES 
+(
+  'curated_section',
+  '{
+    "title1": "TEMUKAN KEUNIKAN KALIMANTAN,",
+    "title2": "PILIH OLEH-OLEH IMPIANMU",
+    "description": "Kalimantan cultural style dipadukan dengan estetika modern — temukan koleksi eksklusif yang menggabungkan keindahan tradisional dengan sentuhan masa kini.",
+    "img_left": "/product_amplang.png",
+    "img_right": "/product_bag.png",
+    "img_center": "/product_doll.png",
+    "badge_text": "Pilihan Utama"
+  }'
+),
+(
+  'pesona_section',
+  '{
+    "hashtag": "PESONA KALIMANTAN",
+    "title_main": "Warisan Budaya dalam",
+    "title_gold": "Setiap Produk",
+    "description1": "Kalimantan souvenir merupakan perpaduan harmonis antara tradisi dan modernitas, menghadirkan keunikan budaya dan kekayaan alam Banua dalam setiap mahakarya.",
+    "description2": "Setiap produk yang Anda beli langsung mendukung pengrajin lokal dan melestarikan tradisi budaya Kalimantan untuk generasi berikutnya.",
+    "features": [
+      "100% Produk Lokal Autentik",
+      "Pemberdayaan Pengrajin Daerah",
+      "Pelestarian Budaya Banua",
+      "Kualitas Premium Terjamin"
+    ],
+    "images": [
+      "/hero_image.png",
+      "/product_bag.png",
+      "/product_doll.png",
+      "/product_ring.png"
+    ]
+  }'
+);
+
+
 -- ==========================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- ==========================================
@@ -91,11 +140,14 @@ INSERT INTO banners (title1, title2, description, image_url, link_url, button_te
 ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE banners ENABLE ROW LEVEL SECURITY;
+ALTER TABLE site_content ENABLE ROW LEVEL SECURITY;
 
 -- Allow public read access
 CREATE POLICY "Allow public read-only access for categories" ON categories FOR SELECT USING (true);
 CREATE POLICY "Allow public read-only access for products" ON products FOR SELECT USING (true);
 CREATE POLICY "Allow public read-only access for banners" ON banners FOR SELECT USING (is_active = true);
+CREATE POLICY "Allow public read-only access for site_content" ON site_content FOR SELECT USING (true);
+
 
 -- Note: For Insert/Update/Delete, you can set up specific Auth policies later
 -- Example for allowing authenticated users to insert (if they are admin):

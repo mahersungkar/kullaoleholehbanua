@@ -1,7 +1,18 @@
 import Image from 'next/image'
 import Link from 'next/link'
 
-export function CuratedSection() {
+export function CuratedSection({ content }: { content?: any }) {
+  // Fallback to initial design if no content from DB
+  const data = content || {
+    title1: "TEMUKAN KEUNIKAN KALIMANTAN,",
+    title2: "PILIH OLEH-OLEH IMPIANMU",
+    description: "Kalimantan cultural style dipadukan dengan estetika modern — temukan koleksi eksklusif yang menggabungkan keindahan tradisional dengan sentuhan masa kini.",
+    img_left: "/product_amplang.png",
+    img_right: "/product_bag.png",
+    img_center: "/product_doll.png",
+    badge_text: "Pilihan Utama"
+  }
+
   return (
     <section id="koleksi" className="relative overflow-hidden bg-kulla-emerald-900 py-16 sm:py-24">
       {/* Background pattern */}
@@ -17,10 +28,10 @@ export function CuratedSection() {
         {/* Big Headline */}
         <div className="text-center mb-12">
           <h2 className="font-display font-black text-3xl sm:text-5xl md:text-6xl leading-tight text-gradient-gold">
-            TEMUKAN KEUNIKAN KALIMANTAN,
+            {data.title1}
           </h2>
           <h2 className="font-display font-black text-3xl sm:text-5xl md:text-6xl leading-tight text-white mt-2">
-            PILIH OLEH-OLEH IMPIANMU
+            {data.title2}
           </h2>
           <div className="mx-auto mt-5 w-24 h-1 rounded-full bg-gradient-to-r from-transparent via-kulla-gold-500 to-transparent" />
         </div>
@@ -29,20 +40,20 @@ export function CuratedSection() {
         <div className="relative flex justify-center items-end min-h-[300px] sm:min-h-[400px] mb-12">
           {/* Back Left */}
           <div className="absolute left-[5%] sm:left-[10%] bottom-0 w-36 sm:w-52 h-44 sm:h-64 rounded-2xl overflow-hidden shadow-2xl transform -rotate-6 border-4 border-white/20 z-10 hover:z-30 hover:rotate-0 hover:scale-105 transition-all duration-500">
-            <Image src="/product_amplang.png" alt="Amplang" fill className="object-cover" />
+            <Image src={data.img_left} alt="Featured Product" fill className="object-cover" />
           </div>
 
           {/* Back Right */}
           <div className="absolute right-[5%] sm:right-[10%] bottom-0 w-36 sm:w-52 h-44 sm:h-64 rounded-2xl overflow-hidden shadow-2xl transform rotate-6 border-4 border-white/20 z-10 hover:z-30 hover:rotate-0 hover:scale-105 transition-all duration-500">
-            <Image src="/product_bag.png" alt="Tas Rotan" fill className="object-cover" />
+            <Image src={data.img_right} alt="Featured Product" fill className="object-cover" />
           </div>
 
           {/* Front Center */}
           <div className="relative w-44 sm:w-64 h-56 sm:h-80 rounded-2xl overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.5)] border-4 border-kulla-gold-500/50 z-20 hover:scale-105 transition-all duration-500">
-            <Image src="/product_doll.png" alt="Boneka Dayak" fill className="object-cover" />
+            <Image src={data.img_center} alt="Featured Product" fill className="object-cover" />
             {/* Gold badge overlay */}
             <div className="absolute top-3 left-3 bg-kulla-gold-500 text-kulla-emerald-900 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider">
-              Pilihan Utama
+              {data.badge_text}
             </div>
           </div>
         </div>
@@ -50,7 +61,7 @@ export function CuratedSection() {
         {/* Description & CTA */}
         <div className="text-center max-w-xl mx-auto">
           <p className="text-white/70 text-base sm:text-lg leading-relaxed mb-8">
-            Kalimantan cultural style dipadukan dengan estetika modern — temukan koleksi eksklusif yang menggabungkan keindahan tradisional dengan sentuhan masa kini.
+            {data.description}
           </p>
           <Link
             href="#catalog"
@@ -63,3 +74,4 @@ export function CuratedSection() {
     </section>
   )
 }
+

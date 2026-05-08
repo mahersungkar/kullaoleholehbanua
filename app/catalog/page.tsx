@@ -1,21 +1,21 @@
 import { Header } from '@/components/header'
 import { Footer } from '@/components/footer'
 import { ProductCard } from '@/components/product-card'
-import { PRODUCTS } from '@/lib/products'
+import { getProducts, getAllCategories, type Product } from '@/lib/products'
 import Link from 'next/link'
 import { ChevronRight, Search } from 'lucide-react'
 
-// Nanti fetch ini bisa diubah ke Supabase
-function getFilteredProducts(categorySlug?: string, searchQuery?: string) {
-  let filtered = PRODUCTS
+// Filter logic moved inside or simplified
+function getFilteredProducts(products: Product[], categorySlug?: string, searchQuery?: string, sortBy?: string) {
+  let filtered = [...products]
 
   // Filter Kategori
   if (categorySlug) {
     const slugToCategory: Record<string, string> = {
-      'berlian': 'Berlian & Aksesoris',
-      'kerajinan': 'Souvenir', 
-      'kuliner': 'Oleh-Oleh Makanan',
-      'boneka': 'Souvenir'
+      'snack': 'Snack',
+      'fashion': 'Fashion', 
+      'jewellery': 'Jewellery',
+      'souvenir': 'Souvenir'
     }
     const targetCategory = slugToCategory[categorySlug.toLowerCase()]
     if (targetCategory) {
@@ -34,31 +34,56 @@ function getFilteredProducts(categorySlug?: string, searchQuery?: string) {
     )
   }
 
+  // Sorting Logic
+  if (sortBy === 'price-asc') {
+    filtered.sort((a, b) => (a.promo_price || a.price) - (b.promo_price || b.price))
+  } else if (sortBy === 'price-desc') {
+    filtered.sort((a, b) => (b.promo_price || b.price) - (a.promo_price || a.price))
+  } else if (sortBy === 'latest') {
+    // Di dummy data id prod-8 > prod-1, jadi kita balik
+    filtered.sort((a, b) => b.id.localeCompare(a.id))
+  }
+
   return filtered
 }
 
+
 // Map untuk judul halaman
 const TITLE_MAP: Record<string, string> = {
-  'berlian': 'Koleksi Berlian & Aksesoris',
-  'kerajinan': 'Kerajinan Tangan',
-  'kuliner': 'Kuliner Khas & Oleh-Oleh',
-  'boneka': 'Boneka Tradisional',
+  'snack': 'Koleksi Cemilan & Snack Khas',
+  'fashion': 'Fashion & Kain Sasirangan',
+  'jewellery': 'Perhiasan & Berlian Martapura',
+  'souvenir': 'Souvenir & Kerajinan Tangan',
 }
 
 interface CatalogPageProps {
-  searchParams: Promise<{ category?: string, q?: string }>
+  searchParams: Promise<{ category?: string, q?: string, sort?: string }>
 }
 
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const params = await searchParams
   const categoryFilter = params.category
   const searchQuery = params.q
+  const sortBy = params.sort || 'default'
   
-  const displayedProducts = getFilteredProducts(categoryFilter, searchQuery)
+  const allProducts = await getProducts()
+  const displayedProducts = getFilteredProducts(allProducts, categoryFilter, searchQuery, sortBy)
   const pageTitle = categoryFilter ? (TITLE_MAP[categoryFilter] || `Kategori: ${categoryFilter}`) : 'Semua Katalog Produk'
 
+  // Helper untuk build URL filter
+  const getFilterUrl = (cat?: string, sort?: string) => {
+    const p = new URLSearchParams()
+    if (cat || categoryFilter) p.set('category', cat || categoryFilter || '')
+    if (searchQuery) p.set('q', searchQuery)
+    if (sort || sortBy) p.set('sort', sort || sortBy || '')
+    if (!cat && !categoryFilter) p.delete('category')
+    if (!sort && !sortBy) p.delete('sort')
+    return `/catalog?${p.toString()}`
+  }
+
+
   return (
-    <main className="min-h-screen bg-kulla-cream flex flex-col">
+    <main className="min-h-screen bg-kulla-cream flex flex-col pt-[72px]">
       <Header />
 
       {/* Page Header */}
@@ -117,36 +142,67 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             )}
           </form>
 
-          {/* Filter Chips */}
-          <div className="flex items-center justify-center gap-3 overflow-x-auto no-scrollbar pb-2">
-            <Link
-              href={`/catalog${searchQuery ? `?q=${searchQuery}` : ''}`}
-              className={`flex-shrink-0 px-6 py-2.5 rounded-full text-sm font-bold transition-all ${
-                !categoryFilter 
-                  ? 'bg-kulla-emerald-800 text-white shadow-md' 
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              Semua Kategori
-            </Link>
-            {[
-              { slug: 'berlian', label: 'Berlian' },
-              { slug: 'kerajinan', label: 'Kerajinan' },
-              { slug: 'kuliner', label: 'Kuliner' },
-              { slug: 'boneka', label: 'Boneka' },
-            ].map((cat) => (
+          {/* Filter Chips & Sort */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-2 w-full sm:w-auto">
               <Link
-                key={cat.slug}
-                href={`/catalog?category=${cat.slug}${searchQuery ? `&q=${searchQuery}` : ''}`}
+                href={`/catalog${searchQuery ? `?q=${searchQuery}` : ''}${sortBy !== 'default' ? `&sort=${sortBy}` : ''}`}
                 className={`flex-shrink-0 px-6 py-2.5 rounded-full text-sm font-bold transition-all ${
-                  categoryFilter === cat.slug 
+                  !categoryFilter 
                     ? 'bg-kulla-emerald-800 text-white shadow-md' 
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
-                {cat.label}
+                Semua
               </Link>
-            ))}
+              {[
+                { slug: 'snack', label: 'Snack' },
+                { slug: 'fashion', label: 'Fashion' },
+                { slug: 'jewellery', label: 'Jewellery' },
+                { slug: 'souvenir', label: 'Souvenir' },
+              ].map((cat) => (
+                <Link
+                  key={cat.slug}
+                  href={`/catalog?category=${cat.slug}${searchQuery ? `&q=${searchQuery}` : ''}${sortBy !== 'default' ? `&sort=${sortBy}` : ''}`}
+                  className={`flex-shrink-0 px-6 py-2.5 rounded-full text-sm font-bold transition-all ${
+                    categoryFilter === cat.slug 
+                      ? 'bg-kulla-emerald-800 text-white shadow-md' 
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  {cat.label}
+                </Link>
+              ))}
+            </div>
+
+            {/* Sort Dropdown */}
+            <div className="flex items-center gap-2 bg-gray-50 p-1.5 rounded-2xl border border-gray-100">
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest pl-3">Urutkan:</span>
+              <div className="flex gap-1">
+                {[
+                  { id: 'default', label: 'Default' },
+                  { id: 'price-asc', label: 'Termurah' },
+                  { id: 'price-desc', label: 'Termahal' },
+                  { id: 'latest', label: 'Terbaru' },
+                ].map((s) => (
+                  <Link
+                    key={s.id}
+                    href={`/catalog?${new URLSearchParams({
+                      ...(categoryFilter ? { category: categoryFilter } : {}),
+                      ...(searchQuery ? { q: searchQuery } : {}),
+                      sort: s.id
+                    }).toString()}`}
+                    className={`px-4 py-1.5 rounded-xl text-[11px] font-bold transition-all ${
+                      sortBy === s.id 
+                        ? 'bg-white text-kulla-emerald-900 shadow-sm border border-gray-100' 
+                        : 'text-gray-400 hover:text-gray-600'
+                    }`}
+                  >
+                    {s.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
           </div>
 
         </div>

@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 import { Cormorant, Montserrat } from 'next/font/google'
 import './globals.css'
 import { CartProvider } from '@/context/cart-context'
+import { FloatingWhatsApp } from '@/components/floating-whatsapp'
 
-const cormorant = Cormorant({ 
+const cormorant = Cormorant({
   subsets: ['latin'],
   variable: '--font-display',
   display: 'swap',
@@ -43,10 +44,11 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="id" className="scroll-smooth">
+    <html lang="id" className="scroll-smooth" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className={`${montserrat.variable} ${cormorant.variable} font-sans antialiased bg-[var(--background)] text-[var(--foreground)] min-h-screen selection:bg-[var(--primary)] selection:text-white`}>
         <CartProvider>
           {children}
+          <FloatingWhatsApp />
         </CartProvider>
       </body>
     </html>

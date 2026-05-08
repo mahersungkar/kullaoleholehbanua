@@ -10,19 +10,19 @@
   --card-foreground: #0C0A09;
   --popover: rgba(255, 255, 255, 0.8);
   --popover-foreground: #0C0A09;
-  --primary: #1C1917;
+  --primary: #003358;
   --primary-foreground: #FAFAF9;
-  --secondary: #44403C;
+  --secondary: #1E3E62;
   --secondary-foreground: #FAFAF9;
   --muted: #F5F5F4;
-  --muted-foreground: #78716C;
-  --accent: #CA8A04;
+  --muted-foreground: #748DA6;
+  --accent: #BC8F46;
   --accent-foreground: #FFFFFF;
   --destructive: #EF4444;
   --destructive-foreground: #FFFFFF;
-  --border: rgba(231, 229, 228, 0.5);
+  --border: rgba(0, 51, 88, 0.1);
   --input: #E7E5E4;
-  --ring: #CA8A04;
+  --ring: #BC8F46;
   --radius: 0.75rem;
   
   --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
@@ -91,21 +91,21 @@
   --color-sidebar-ring: var(--sidebar-ring);
 
   /* ——— KULLA Brand Tokens ——— */
-  /* Emerald */
-  --color-kulla-emerald-900: #064e3b;
-  --color-kulla-emerald-800: #065f46;
-  --color-kulla-emerald-700: #047857;
-  --color-kulla-emerald-600: #059669;
-  --color-kulla-emerald-500: #10b981;
+  /* Navy (replacing Emerald) */
+  --color-kulla-emerald-900: #003358;
+  --color-kulla-emerald-800: #112D4E;
+  --color-kulla-emerald-700: #1E3E62;
+  --color-kulla-emerald-600: #3E5C76;
+  --color-kulla-emerald-500: #748DA6;
   /* Gold */
-  --color-kulla-gold-700: #92400e;
-  --color-kulla-gold-600: #b45309;
-  --color-kulla-gold-500: #d4a017;
-  --color-kulla-gold-400: #f0c756;
-  --color-kulla-gold-300: #fde68a;
+  --color-kulla-gold-700: #A17936;
+  --color-kulla-gold-600: #BC8F46;
+  --color-kulla-gold-500: #D4AF37;
+  --color-kulla-gold-400: #E5C76B;
+  --color-kulla-gold-300: #F1D996;
   /* Neutrals */
-  --color-kulla-cream: #fdfbf5;
-  --color-kulla-warm: #faf8f2;
+  --color-kulla-cream: #FAFAF9;
+  --color-kulla-warm: #F5F5F4;
 }
 
 @layer base {

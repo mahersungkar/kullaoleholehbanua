@@ -1,0 +1,296 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { getArticles, type Article } from '@/lib/articles'
+import { Plus, Edit, Trash2, Loader2, ArrowLeft } from 'lucide-react'
+import Image from 'next/image'
+import { toast } from 'sonner'
+
+export default function AdminArticlesPage() {
+  const [view, setView] = useState<'list' | 'form'>('list')
+  const [articles, setArticles] = useState<Article[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
+  const [editId, setEditId] = useState<string | null>(null)
+
+  const [formData, setFormData] = useState({
+    title: '',
+    excerpt: '',
+    content: '',
+    image: '',
+    author: 'Kulla Admin',
+    date: new Date().toISOString().split('T')[0]
+  })
+
+  useEffect(() => {
+    fetchData()
+  }, [])
+
+  const fetchData = async () => {
+    setIsLoading(true)
+    try {
+      const data = await getArticles()
+      setArticles(data)
+    } catch (error) {
+      toast.error('Gagal mengambil data artikel')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleEdit = (article: Article) => {
+    setEditId(article.id)
+    setFormData({
+      title: article.title,
+      excerpt: article.excerpt,
+      content: article.content,
+      image: article.image,
+      author: article.author,
+      date: article.date
+    })
+    setView('form')
+  }
+
+  const resetForm = () => {
+    setEditId(null)
+    setFormData({
+      title: '',
+      excerpt: '',
+      content: '',
+      image: '',
+      author: 'Kulla Admin',
+      date: new Date().toISOString().split('T')[0]
+    })
+  }
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSaving(true)
+    try {
+      const payload = {
+        id: editId,
+        ...formData
+      }
+
+      const res = await fetch('/api/articles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+
+      if (!res.ok) throw new Error('Gagal menyimpan artikel')
+      
+      toast.success(editId ? 'Artikel berhasil diperbarui!' : 'Artikel berhasil ditambahkan!')
+      setView('list')
+      resetForm()
+      fetchData()
+    } catch (error: any) {
+      toast.error('Gagal menyimpan: ' + error.message)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Hapus artikel ini secara permanen?')) return
+
+    try {
+      const res = await fetch(`/api/articles?id=${id}`, {
+        method: 'DELETE'
+      })
+      if (!res.ok) throw new Error('Gagal menghapus artikel')
+      
+      toast.success('Artikel telah dihapus')
+      fetchData()
+    } catch (error: any) {
+      toast.error('Gagal menghapus: ' + error.message)
+    }
+  }
+
+  if (view === 'form') {
+    return (
+      <div className="space-y-6 max-w-4xl pb-10">
+        <button 
+          onClick={() => { setView('list'); resetForm(); }} 
+          className="flex items-center gap-2 text-gray-500 hover:text-kulla-emerald-900 transition font-medium"
+        >
+          <ArrowLeft size={18} /> Kembali ke Tabel
+        </button>
+        
+        <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100">
+          <h2 className="text-2xl font-bold text-gray-900 mb-6 pb-4 border-b border-gray-100">
+            {editId ? 'Edit Artikel' : 'Tambah Artikel Baru'}
+          </h2>
+          
+          <form className="space-y-6" onSubmit={handleSave}>
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">URL Gambar Sampul *</label>
+              <input 
+                type="text" 
+                required
+                value={formData.image}
+                onChange={e => setFormData({...formData, image: e.target.value})}
+                placeholder="https://example.com/image.jpg atau /local-image.png" 
+                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none" 
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Judul Artikel *</label>
+              <input 
+                type="text" 
+                required
+                value={formData.title}
+                onChange={e => setFormData({...formData, title: e.target.value})}
+                placeholder="Contoh: Mengenal Sejarah Kain Sasirangan..." 
+                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none" 
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Penulis *</label>
+                <input 
+                  type="text" 
+                  required
+                  value={formData.author}
+                  onChange={e => setFormData({...formData, author: e.target.value})}
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none" 
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Tanggal Publikasi *</label>
+                <input 
+                  type="date" 
+                  required
+                  value={formData.date}
+                  onChange={e => setFormData({...formData, date: e.target.value})}
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none" 
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Kutipan Singkat (Excerpt) *</label>
+              <textarea 
+                required
+                value={formData.excerpt}
+                onChange={e => setFormData({...formData, excerpt: e.target.value})}
+                placeholder="Ringkasan singkat artikel untuk ditampilkan di halaman utama..." 
+                className="w-full h-20 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none resize-none"
+              ></textarea>
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Isi Artikel Lengkap *</label>
+              <textarea 
+                required
+                value={formData.content}
+                onChange={e => setFormData({...formData, content: e.target.value})}
+                placeholder="Tulis isi artikel lengkap di sini..." 
+                className="w-full h-40 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none resize-none"
+              ></textarea>
+            </div>
+
+            <div className="flex gap-4 pt-6 border-t border-gray-100">
+              <button 
+                type="button" 
+                onClick={() => { setView('list'); resetForm(); }} 
+                className="px-8 py-3 bg-white border-2 border-gray-200 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition"
+              >
+                Batal
+              </button>
+              <button 
+                type="submit" 
+                disabled={isSaving}
+                className="flex items-center gap-2 px-8 py-3 bg-kulla-emerald-800 text-white rounded-xl font-bold hover:bg-kulla-emerald-900 transition shadow-lg shadow-kulla-emerald-900/20 disabled:opacity-50"
+              >
+                {isSaving && <Loader2 size={18} className="animate-spin" />}
+                {isSaving ? 'Menyimpan...' : (editId ? 'Perbarui Artikel' : 'Simpan Artikel')}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Manajemen Artikel</h1>
+          <p className="text-gray-500 mt-1">Kelola konten blog dan cerita Banua.</p>
+        </div>
+        <button onClick={() => { resetForm(); setView('form'); }} className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-kulla-emerald-900 transition">
+          <Plus size={18} />
+          Tambah Artikel
+        </button>
+      </div>
+
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden min-h-[400px]">
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center h-64 text-gray-500">
+            <Loader2 size={40} className="animate-spin mb-4 text-kulla-emerald-600" />
+            <p className="font-medium">Memuat data artikel...</p>
+          </div>
+        ) : articles.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-64 text-gray-500">
+            <p className="font-medium">Belum ada artikel. Silahkan tambah artikel baru.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
+                  <th className="p-4 font-semibold">Info Artikel</th>
+                  <th className="p-4 font-semibold">Penulis</th>
+                  <th className="p-4 font-semibold text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {articles.map((article) => (
+                  <tr key={article.id} className="hover:bg-gray-50 transition-colors">
+                    <td className="p-4">
+                      <div className="flex items-center gap-4">
+                        <div className="relative w-16 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0 border border-gray-200 shadow-sm">
+                          <Image src={article.image} alt={article.title} fill className="object-cover" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-gray-900 text-sm mb-0.5">{article.title}</p>
+                          <p className="text-xs text-gray-500 max-w-sm line-clamp-1">{article.excerpt}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="p-4 text-sm text-gray-600">
+                      <p className="font-semibold text-gray-900">{article.author}</p>
+                      <p className="text-xs">{article.date}</p>
+                    </td>
+                    <td className="p-4">
+                      <div className="flex justify-end gap-2">
+                        <button 
+                          onClick={() => handleEdit(article)}
+                          className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition" 
+                          title="Edit"
+                        >
+                          <Edit size={16} />
+                        </button>
+                        <button 
+                          onClick={() => handleDelete(article.id)} 
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition" 
+                          title="Hapus"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

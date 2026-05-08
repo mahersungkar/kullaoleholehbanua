@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { LayoutDashboard, ShoppingBag, Tags, Image as ImageIcon, Settings, LogOut } from 'lucide-react'
+import Image from 'next/image'
+import { LayoutDashboard, ShoppingBag, Tags, Image as ImageIcon, Settings, LogOut, BookOpen } from 'lucide-react'
 
 export const metadata = {
   title: 'KULLA Admin Dashboard',
@@ -7,9 +8,11 @@ export const metadata = {
 
 const MENU_ITEMS = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/admin/orders', label: 'Pesanan', icon: ShoppingBag },
   { href: '/admin/banners', label: 'Banners', icon: ImageIcon },
   { href: '/admin/categories', label: 'Kategori', icon: Tags },
   { href: '/admin/products', label: 'Produk', icon: ShoppingBag },
+  { href: '/admin/articles', label: 'Artikel', icon: BookOpen },
   { href: '/admin/settings', label: 'Pengaturan', icon: Settings },
 ]
 
@@ -18,10 +21,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="min-h-screen bg-gray-50 flex">
       {/* Sidebar */}
       <aside className="w-64 bg-kulla-emerald-900 text-white flex flex-col hidden md:flex">
-        <div className="h-20 flex items-center justify-center border-b border-white/10">
-          <div className="font-display font-black text-2xl text-kulla-gold-400">
-            KULLA <span className="text-white text-lg font-bold uppercase tracking-widest block text-center mt-1">Admin</span>
-          </div>
+        <div className="h-28 flex items-center justify-center border-b border-white/10 p-6">
+          <Link href="/admin" className="relative w-full h-full">
+            <Image
+              src="/kulla_logo.png"
+              alt="KULLA Admin"
+              fill
+              className="object-contain"
+              priority
+            />
+          </Link>
         </div>
         
         <nav className="flex-1 py-6 px-4 space-y-2">

@@ -1,4 +1,9 @@
-export function PromoSection() {
+import { type Product } from '@/lib/products'
+import { ProductCard } from '@/components/product-card'
+
+export function PromoSection({ initialProducts = [] }: { initialProducts?: Product[] }) {
+  const promoProducts = initialProducts.filter(p => p.is_promo).slice(0, 4)
+
   return (
     <section id="promo" className="relative overflow-hidden py-16 sm:py-24">
       {/* Rich dark emerald base */}
@@ -16,41 +21,46 @@ export function PromoSection() {
       <div className="absolute top-0 bottom-0 left-0 w-2 bg-gradient-to-b from-kulla-gold-700 via-kulla-gold-500 to-kulla-gold-700" />
       <div className="absolute top-0 bottom-0 right-0 w-2 bg-gradient-to-b from-kulla-gold-700 via-kulla-gold-500 to-kulla-gold-700" />
 
-      {/* Decorative Corner Elements */}
-      <div className="absolute top-4 left-8 w-16 h-16 border-l-2 border-t-2 border-kulla-gold-500/50 rounded-tl-lg pointer-events-none" />
-      <div className="absolute top-4 right-8 w-16 h-16 border-r-2 border-t-2 border-kulla-gold-500/50 rounded-tr-lg pointer-events-none" />
-      <div className="absolute bottom-4 left-8 w-16 h-16 border-l-2 border-b-2 border-kulla-gold-500/50 rounded-bl-lg pointer-events-none" />
-      <div className="absolute bottom-4 right-8 w-16 h-16 border-r-2 border-b-2 border-kulla-gold-500/50 rounded-br-lg pointer-events-none" />
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="text-center mb-12">
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 bg-kulla-gold-500/20 border border-kulla-gold-500/40 text-kulla-gold-400 text-xs font-bold uppercase tracking-[0.2em] px-5 py-2 rounded-full mb-6">
+            <span>🔥</span> Promo Spesial
+          </div>
 
-      <div className="relative z-10 text-center px-8 sm:px-16 max-w-4xl mx-auto">
-        {/* Badge */}
-        <div className="inline-flex items-center gap-2 bg-kulla-gold-500/20 border border-kulla-gold-500/40 text-kulla-gold-400 text-xs font-bold uppercase tracking-[0.2em] px-5 py-2 rounded-full mb-6">
-          <span>🔥</span> Promo Spesial
+          {/* Main Text */}
+          <h2 className="font-display font-black text-3xl sm:text-5xl text-kulla-gold-400 leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)] mb-2">
+            FESTIVAL BELANJA KALIMANTAN!
+          </h2>
+          <p className="font-display font-black text-xl sm:text-3xl text-white leading-tight opacity-90">
+            DISKON AKHIR BULAN!
+          </p>
+
+          {/* Divider */}
+          <div className="mx-auto mt-6 w-32 h-0.5 bg-gradient-to-r from-transparent via-kulla-gold-500 to-transparent" />
         </div>
 
-        {/* Main Text */}
-        <h2 className="font-display font-black text-3xl sm:text-5xl md:text-6xl text-kulla-gold-400 leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)] mb-4">
-          FESTIVAL BELANJA KALIMANTAN!
-        </h2>
-        <p className="font-display font-black text-2xl sm:text-4xl md:text-5xl text-white leading-tight">
-          DISKON AKHIR BULAN!
-        </p>
-
-        {/* Divider */}
-        <div className="mx-auto my-6 w-32 h-0.5 bg-gradient-to-r from-transparent via-kulla-gold-500 to-transparent" />
-
-        <p className="text-white/70 text-base sm:text-lg max-w-xl mx-auto mb-8">
-          Dapatkan potongan harga eksklusif untuk setiap pembelian oleh-oleh khas Kalimantan. Penawaran terbatas!
-        </p>
-
-        <a
-          href="https://wa.me/6281234567890?text=Halo%20KULLA,%20saya%20ingin%20info%20promo%20akhir%20bulan"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-3 bg-kulla-gold-500 hover:bg-kulla-gold-400 text-kulla-emerald-900 font-black text-base sm:text-lg px-10 py-4 rounded-full transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_24px_rgba(212,160,23,0.4)]"
-        >
-          Dapatkan Promo Sekarang
-        </a>
+        {promoProducts.length > 0 ? (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {promoProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center">
+            <p className="text-white/70 text-base sm:text-lg max-w-xl mx-auto mb-8 italic">
+              Nantikan promo menarik lainnya segera!
+            </p>
+            <a
+              href="https://wa.me/62818123116?text=Halo%20KULLA,%20saya%20ingin%20info%20promo%20terbaru"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-3 bg-kulla-gold-500 hover:bg-kulla-gold-400 text-kulla-emerald-900 font-black text-base sm:text-lg px-10 py-4 rounded-full transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_24px_rgba(212,160,23,0.4)]"
+            >
+              Cek Promo via WhatsApp
+            </a>
+          </div>
+        )}
       </div>
     </section>
   )

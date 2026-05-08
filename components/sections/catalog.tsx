@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { PRODUCTS } from '@/lib/products'
+import { type Product } from '@/lib/products'
 import useEmblaCarousel from 'embla-carousel-react'
 import Autoplay from 'embla-carousel-autoplay'
 
@@ -12,13 +12,15 @@ const WA_ICON = (
   </svg>
 )
 
-export function CatalogSection() {
+export function CatalogSection({ initialProducts = [] }: { initialProducts?: Product[] }) {
   const [emblaRef] = useEmblaCarousel({ loop: true, align: 'start', slidesToScroll: 1 }, [
     Autoplay({ delay: 3500, stopOnInteraction: true })
   ])
 
-  // Menampilkan 8 produk teratas/featured (Nantinya difilter dari is_featured di DB)
-  const featuredProducts = PRODUCTS.slice(0, 8)
+  // Menampilkan produk (jika kosong gunakan array kosong atau biarkan initialProducts)
+  const products = initialProducts
+  const featuredProducts = products.slice(0, 8)
+
 
   return (
     <section id="catalog" className="bg-kulla-cream py-14 sm:py-20 scroll-mt-20 overflow-hidden">

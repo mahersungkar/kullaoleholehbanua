@@ -1,38 +1,164 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { Loader2, PlusCircle, ShoppingBag, Package, List, Image as ImageIcon, ExternalLink, Calendar, User, MapPin } from 'lucide-react'
+import Link from 'next/link'
+
+interface Order {
+  id: string
+  created_at: string
+  customer: {
+    name: string
+    phone: string
+    address: string
+  }
+  items: any[]
+  total: number
+  status: string
+}
+
 export default function AdminDashboard() {
-  const stats = [
-    { label: 'Total Produk', value: '24', trend: '+12% bulan ini' },
-    { label: 'Kategori Aktif', value: '8', trend: 'Stabil' },
-    { label: 'Banner Aktif', value: '3', trend: 'Sedang tayang' },
-    { label: 'Pesanan Hari Ini (WhatsApp)', value: '15', trend: '+5% dari kemarin' },
-  ]
+  const [stats, setStats] = useState([
+    { label: 'Total Produk', value: '0', icon: Package, color: 'text-blue-600' },
+    { label: 'Kategori', value: '0', icon: List, color: 'text-purple-600' },
+    { label: 'Banner Aktif', value: '0', icon: ImageIcon, color: 'text-orange-600' },
+    { label: 'Total Pesanan', value: '0', icon: ShoppingBag, color: 'text-green-600' },
+  ])
+  const [orders, setOrders] = useState<Order[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    async function fetchAllData() {
+      try {
+        const [resProducts, resCategories, resBanners, resOrders] = await Promise.all([
+          fetch('/api/products').then(r => r.json()),
+          fetch('/api/categories').then(r => r.json()),
+          fetch('/api/banners').then(r => r.json()),
+          fetch('/api/orders').then(r => r.json())
+        ])
+
+        setStats([
+          { label: 'Total Produk', value: (resProducts?.length || 0).toString(), icon: Package, color: 'text-blue-600' },
+          { label: 'Kategori', value: (resCategories?.length || 0).toString(), icon: List, color: 'text-purple-600' },
+          { label: 'Banner Aktif', value: (resBanners?.length || 0).toString(), icon: ImageIcon, color: 'text-orange-600' },
+          { label: 'Total Pesanan', value: (resOrders?.length || 0).toString(), icon: ShoppingBag, color: 'text-green-600' },
+        ])
+
+        setOrders(resOrders?.reverse().slice(0, 5) || []) // Get latest 5
+      } catch (err) {
+        console.error('Failed to fetch admin stats')
+      } finally {
+        setIsLoading(false)
+      }
+    }
+    fetchAllData()
+  }, [])
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="animate-spin text-kulla-emerald-800" size={40} />
+      </div>
+    )
+  }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-      <p className="text-gray-500">Selamat datang di Panel Admin KULLA Oleh-Oleh Banua.</p>
+    <div className="space-y-8 pb-20">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-4xl font-black text-kulla-emerald-900 uppercase tracking-tighter">
+            Dashboard <span className="text-kulla-gold-600">Overview</span>
+          </h1>
+          <p className="text-gray-500 font-medium">Statistik dan aktivitas terbaru Kulla Oleh-Oleh.</p>
+        </div>
+        <div className="flex gap-3">
+          <Link
+            href="/admin/products"
+            className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-kulla-emerald-900 transition shadow-lg shadow-kulla-emerald-900/20"
+          >
+            <PlusCircle size={18} /> Produk
+          </Link>
+          <Link
+            href="/"
+            target="_blank"
+            className="flex items-center gap-2 bg-white border border-gray-200 text-gray-600 px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-50 transition"
+          >
+            <ExternalLink size={18} /> Lihat Web
+          </Link>
+        </div>
+      </div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map((stat, i) => (
-          <div key={i} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-            <h3 className="text-gray-500 text-sm font-medium mb-2">{stat.label}</h3>
-            <p className="text-3xl font-black text-kulla-emerald-900">{stat.value}</p>
-            <p className="text-xs text-kulla-gold-600 mt-2 font-medium">{stat.trend}</p>
+          <div key={i} className="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 flex items-center gap-5 group hover:shadow-xl transition-all duration-300">
+            <div className={`p-4 rounded-2xl bg-gray-50 group-hover:bg-white transition-colors`}>
+              <stat.icon className={`${stat.color}`} size={28} />
+            </div>
+            <div>
+              <h3 className="text-gray-400 text-xs font-black uppercase tracking-widest">{stat.label}</h3>
+              <p className="text-3xl font-black text-kulla-emerald-900">{stat.value}</p>
+            </div>
           </div>
         ))}
       </div>
 
-      {/* Quick Actions */}
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mt-8">
-        <h2 className="text-lg font-bold text-gray-900 mb-4">Aksi Cepat</h2>
-        <div className="flex gap-4">
-          <button className="bg-kulla-emerald-800 text-white px-6 py-3 rounded-xl text-sm font-semibold hover:bg-kulla-emerald-900 transition">
-            + Tambah Produk Baru
-          </button>
-          <button className="bg-white border-2 border-kulla-emerald-800 text-kulla-emerald-800 px-6 py-3 rounded-xl text-sm font-semibold hover:bg-gray-50 transition">
-            + Tambah Banner
-          </button>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Latest Orders / Order Logs */}
+        <div className="lg:col-span-12 bg-white rounded-[2.5rem] shadow-sm border border-gray-100 p-8">
+          <div className="flex justify-between items-center mb-8">
+            <h2 className="text-xl font-black text-kulla-emerald-900 uppercase tracking-tight flex items-center gap-3">
+              <ShoppingBag className="text-kulla-gold-500" /> Pesanan Terbaru (Lead Logs)
+            </h2>
+            <Link href="/admin/orders" className="text-xs font-bold text-kulla-gold-600 hover:underline">LIHAT SEMUA</Link>
+          </div>
+
+          <div className="space-y-4">
+            {orders.length > 0 ? (
+              orders.map((order) => (
+                <div key={order.id} className="group p-5 bg-gray-50 hover:bg-white border border-transparent hover:border-gray-100 rounded-3xl transition-all duration-300 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                  <div className="flex items-start gap-4">
+                    <div className="bg-white p-3 rounded-2xl shadow-sm border border-gray-100">
+                      <Calendar size={20} className="text-kulla-emerald-700" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-[10px] font-black text-kulla-gold-600 uppercase tracking-widest">{order.id}</span>
+                        <span className="text-[10px] text-gray-400">•</span>
+                        <span className="text-xs font-bold text-gray-500">{new Date(order.created_at).toLocaleString('id-ID')}</span>
+                      </div>
+                      <h4 className="font-bold text-kulla-emerald-900 flex items-center gap-2">
+                        <User size={14} className="text-gray-400" /> {order.customer.name}
+                      </h4>
+                      <p className="text-xs text-gray-500 flex items-center gap-1 mt-1">
+                        <MapPin size={12} /> {order.customer.address.slice(0, 50)}...
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-2 w-full sm:w-auto">
+                    <p className="text-lg font-black text-kulla-emerald-900">
+                      Rp {order.total.toLocaleString('id-ID')}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <span className="px-3 py-1 bg-kulla-gold-500/10 text-kulla-gold-600 rounded-full text-[10px] font-black uppercase tracking-widest border border-kulla-gold-500/20">
+                        {order.status}
+                      </span>
+                      <button className="p-2 bg-white rounded-lg shadow-sm border border-gray-100 text-gray-400 hover:text-kulla-emerald-700 transition-colors">
+                        <ExternalLink size={16} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="text-center py-20 bg-gray-50 rounded-3xl border border-dashed border-gray-200">
+                <ShoppingBag className="mx-auto text-gray-300 mb-4" size={48} />
+                <p className="text-gray-400 font-bold uppercase tracking-widest text-xs">Belum ada pesanan tercatat</p>
+              </div>
+            )}
+          </div>
         </div>
+
       </div>
     </div>
   )

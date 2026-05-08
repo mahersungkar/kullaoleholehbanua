@@ -2,40 +2,115 @@
 
 import { Header } from '@/components/header'
 import { Footer } from '@/components/footer'
-import { CartItemComponent } from '@/components/cart-item'
-import { useCart } from '@/context/cart-context'
+import { useCart, type CartItem } from '@/context/cart-context'
 import { generateOrderMessage, openWhatsApp } from '@/lib/whatsapp'
 import Link from 'next/link'
-import { useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { useState, useMemo } from 'react'
+import { ArrowLeft, Trash2, Plus, Minus, Store, ChevronRight, Loader2, ShoppingBag } from 'lucide-react'
+import Image from 'next/image'
+import { useRouter } from 'next/navigation'
 
 export default function CartPage() {
-  const { items, getTotalPrice, clearCart } = useCart()
+  const { items, updateQuantity, removeFromCart, clearCart } = useCart()
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [customerInfo, setCustomerInfo] = useState({ name: '', phone: '', address: '' })
   const [orderNotes, setOrderNotes] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const router = useRouter()
 
-  const total = getTotalPrice()
-  const tax = Math.round(total * 0.1)
-  const grandTotal = total + tax
+  // Group items by category
+  const groupedItems = useMemo(() => {
+    return items.reduce((acc, item) => {
+      if (!acc[item.category]) acc[item.category] = []
+      acc[item.category].push(item)
+      return acc
+    }, {} as Record<string, CartItem[]>)
+  }, [items])
 
-  const handleCheckoutWhatsApp = () => {
-    if (!customerInfo.name || !customerInfo.phone) {
-      alert('Mohon lengkapi nama dan nomor telepon Anda')
+  // Selection Logic
+  const toggleItem = (id: string) => {
+    const next = new Set(selectedIds)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setSelectedIds(next)
+  }
+
+  const toggleCategory = (category: string) => {
+    const categoryItemIds = groupedItems[category].map(i => i.id)
+    const allSelected = categoryItemIds.every(id => selectedIds.has(id))
+    
+    const next = new Set(selectedIds)
+    if (allSelected) {
+      categoryItemIds.forEach(id => next.delete(id))
+    } else {
+      categoryItemIds.forEach(id => next.add(id))
+    }
+    setSelectedIds(next)
+  }
+
+  const toggleAll = () => {
+    if (selectedIds.size === items.length) {
+      setSelectedIds(new Set())
+    } else {
+      setSelectedIds(new Set(items.map(i => i.id)))
+    }
+  }
+
+  // Calculation for SELECTED items only
+  const selectedItems = items.filter(item => selectedIds.has(item.id))
+  const selectedTotal = selectedItems.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+
+  const handleCheckoutWhatsApp = async () => {
+    if (selectedItems.length === 0) {
+      alert('Pilih minimal satu produk untuk checkout')
       return
     }
-    const message = generateOrderMessage(
-      items.map((item) => ({ name: item.name, price: item.price, quantity: item.quantity })),
-      customerInfo,
-      total,
-      tax,
-      orderNotes
-    )
-    openWhatsApp(message)
+    if (!customerInfo.name || !customerInfo.phone || !customerInfo.address) {
+      alert('Mohon lengkapi nama, nomor telepon, dan alamat Anda')
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      // 1. Log order to mock API
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer: customerInfo,
+          items: selectedItems,
+          total: selectedTotal,
+          notes: orderNotes
+        })
+      })
+      
+      const data = await response.json()
+      
+      if (data.success) {
+        // 2. Save to localStorage for success page
+        localStorage.setItem('lastOrderId', data.orderId)
+        localStorage.setItem('lastOrderItems', JSON.stringify(selectedItems))
+        localStorage.setItem('lastOrderTotal', selectedTotal.toString())
+        
+        // 3. Clear cart or just selected items
+        selectedItems.forEach(item => removeFromCart(item.id))
+        
+        // 4. Redirect to Success Page
+        router.push('/order-success')
+      } else {
+        throw new Error('Failed to log order')
+      }
+    } catch (err) {
+      console.error(err)
+      alert('Terjadi kesalahan saat memproses pesanan. Silakan coba lagi.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   if (items.length === 0) {
     return (
-      <main className="min-h-screen bg-kulla-cream">
+      <main className="min-h-screen bg-kulla-cream pt-[72px]">
         <Header />
         <div className="max-w-2xl mx-auto px-4 py-24 text-center">
           <div className="text-6xl mb-6">🛒</div>
@@ -57,114 +132,205 @@ export default function CartPage() {
   const inputClass = "w-full px-4 py-3 border-2 border-kulla-emerald-800/15 rounded-xl bg-white focus:outline-none focus:border-kulla-emerald-700 text-sm text-gray-700 placeholder-gray-400 transition-colors"
 
   return (
-    <main className="min-h-screen bg-kulla-cream">
+    <main className="min-h-screen bg-gray-50 flex flex-col pt-[72px]">
       <Header />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+      <div className="flex-grow max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full">
         {/* Page Title */}
-        <div className="mb-8">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-kulla-emerald-700 hover:text-kulla-emerald-900 text-sm font-semibold mb-4 transition-colors">
-            <ArrowLeft size={16} />
-            Lanjut Belanja
-          </Link>
-          <h1 className="font-display font-bold text-4xl sm:text-5xl text-kulla-emerald-900">
-            Keranjang Belanja
-          </h1>
-          <div className="mt-2 w-16 h-1 rounded-full bg-gradient-to-r from-kulla-gold-600 to-kulla-gold-400" />
+        <div className="mb-8 flex justify-between items-end">
+          <div>
+            <h1 className="font-display font-black text-3xl sm:text-4xl text-kulla-emerald-900 uppercase tracking-tight">
+              Keranjang <span className="text-kulla-gold-600">Saya</span>
+            </h1>
+            <div className="mt-1 w-12 h-1 rounded-full bg-kulla-gold-500" />
+          </div>
+          <button 
+            onClick={clearCart}
+            className="text-xs font-bold text-red-500 hover:text-red-700 transition-colors flex items-center gap-1 uppercase tracking-widest"
+          >
+            <Trash2 size={14} /> Kosongkan
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Cart Items */}
-          <div className="lg:col-span-2">
-            <div className="space-y-4 mb-6">
-              {items.map((item) => (
-                <CartItemComponent key={item.id} item={item} />
-              ))}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Main Cart Section */}
+          <div className="lg:col-span-8 space-y-4">
+            
+            {/* Table Header (Select All) */}
+            <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
+              <input 
+                type="checkbox" 
+                checked={selectedIds.size === items.length && items.length > 0}
+                onChange={toggleAll}
+                className="w-5 h-5 rounded border-gray-300 text-kulla-gold-600 focus:ring-kulla-gold-500 cursor-pointer"
+              />
+              <span className="font-bold text-sm text-kulla-emerald-900 uppercase tracking-widest">Pilih Semua ({items.length})</span>
             </div>
-            <button
-              onClick={clearCart}
-              className="text-red-400 hover:text-red-600 font-semibold text-sm transition-colors"
-            >
-              Kosongkan Keranjang
-            </button>
+
+            {/* Grouped Items */}
+            {Object.entries(groupedItems).map(([category, catItems]) => {
+              const allCatSelected = catItems.every(i => selectedIds.has(i.id))
+              // Map to correct slug if possible
+              const catSlug = category.toLowerCase() === 'berlian & aksesoris' ? 'berlian' : 
+                              category.toLowerCase() === 'souvenir' ? 'kerajinan' :
+                              category.toLowerCase() === 'oleh-oleh makanan' ? 'kuliner' : category.toLowerCase()
+
+              return (
+                <div key={category} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                  {/* Category Header */}
+                  <div className="px-5 py-4 bg-gray-50/50 border-b border-gray-100 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <input 
+                        type="checkbox" 
+                        checked={allCatSelected}
+                        onChange={() => toggleCategory(category)}
+                        className="w-5 h-5 rounded border-gray-300 text-kulla-gold-600 focus:ring-kulla-gold-500 cursor-pointer"
+                      />
+                      <Store size={18} className="text-kulla-emerald-700" />
+                      <Link 
+                        href={`/catalog?category=${catSlug}`}
+                        className="font-black text-sm text-kulla-emerald-900 hover:text-kulla-gold-600 flex items-center gap-1 transition-colors uppercase tracking-wider"
+                      >
+                        {category} <ChevronRight size={14} className="text-kulla-gold-500" />
+                      </Link>
+                    </div>
+                  </div>
+
+                  {/* Products in Category */}
+                  <div className="divide-y divide-gray-50">
+                    {catItems.map((item) => (
+                      <div key={item.id} className="p-5 flex gap-4 items-center group">
+                        {/* Checkbox */}
+                        <input 
+                          type="checkbox" 
+                          checked={selectedIds.has(item.id)}
+                          onChange={() => toggleItem(item.id)}
+                          className="w-5 h-5 rounded border-gray-300 text-kulla-gold-600 focus:ring-kulla-gold-500 cursor-pointer"
+                        />
+                        
+                        {/* Image */}
+                        <Link href={`/product/${item.id}`} className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-gray-50 border border-gray-100 flex-shrink-0 block hover:ring-2 hover:ring-kulla-gold-500 transition-all">
+                          <Image src={item.image} alt={item.name} fill className="object-cover group-hover:scale-110 transition-transform duration-500" />
+                        </Link>
+
+                        {/* Info */}
+                        <div className="flex-grow min-w-0">
+                          <Link href={`/product/${item.id}`}>
+                            <h3 className="font-bold text-sm sm:text-base text-kulla-emerald-900 line-clamp-2 leading-tight mb-1 hover:text-kulla-gold-600 transition-colors">
+                              {item.name}
+                            </h3>
+                          </Link>
+                          <p className="text-xs text-kulla-gold-600 font-bold mb-2">
+                            Rp {item.price.toLocaleString('id-ID')}
+                          </p>
+                          
+                          {/* Subtotal Mobile */}
+                          <p className="sm:hidden text-xs font-bold text-kulla-emerald-900">
+                            Subtotal: Rp {(item.price * item.quantity).toLocaleString('id-ID')}
+                          </p>
+                        </div>
+
+                        {/* Quantity & Delete */}
+                        <div className="flex flex-col items-end gap-3">
+                          <div className="flex items-center gap-0.5 border border-gray-200 rounded-lg overflow-hidden">
+                            <button 
+                              onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                              className="p-1.5 hover:bg-gray-100 transition-colors"
+                            >
+                              <Minus size={14} />
+                            </button>
+                            <span className="w-8 text-center text-xs font-bold">{item.quantity}</span>
+                            <button 
+                              onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                              className="p-1.5 hover:bg-gray-100 transition-colors"
+                            >
+                              <Plus size={14} />
+                            </button>
+                          </div>
+                          
+                          <button 
+                            onClick={() => removeFromCart(item.id)}
+                            className="text-gray-300 hover:text-red-500 transition-colors p-1"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
           </div>
 
-          {/* Checkout Panel */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] p-6 sticky top-24">
-              <h2 className="font-display font-bold text-xl text-kulla-emerald-900 mb-6 pb-4 border-b border-gray-100">
-                Ringkasan Pesanan
+          {/* Checkout Info Section */}
+          <div className="lg:col-span-4 space-y-6">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sticky top-24">
+              <h2 className="font-display font-black text-xl text-kulla-emerald-900 uppercase tracking-tight mb-6 flex items-center gap-2">
+                Checkout <span className="text-kulla-gold-600">Info</span>
               </h2>
 
-              {/* Price Summary */}
-              <div className="space-y-3 mb-6">
-                <div className="flex justify-between text-sm text-gray-600">
-                  <span>Subtotal</span>
-                  <span className="font-semibold text-gray-800">Rp {total.toLocaleString('id-ID')}</span>
+              {/* Customer Data */}
+              <div className="space-y-4 mb-6">
+                <input
+                  type="text"
+                  placeholder="Nama Penerima *"
+                  value={customerInfo.name}
+                  onChange={(e) => setCustomerInfo({ ...customerInfo, name: e.target.value })}
+                  className={inputClass}
+                />
+                <input
+                  type="tel"
+                  placeholder="Nomor WhatsApp *"
+                  value={customerInfo.phone}
+                  onChange={(e) => setCustomerInfo({ ...customerInfo, phone: e.target.value })}
+                  className={inputClass}
+                />
+                <textarea
+                  placeholder="Alamat Lengkap Pengiriman *"
+                  value={customerInfo.address}
+                  onChange={(e) => setCustomerInfo({ ...customerInfo, address: e.target.value })}
+                  className={`${inputClass} resize-none h-24`}
+                />
+                <textarea
+                  placeholder="Catatan Pesanan (Warna/Ukuran/Dll)"
+                  value={orderNotes}
+                  onChange={(e) => setOrderNotes(e.target.value)}
+                  className={`${inputClass} resize-none h-20 bg-gray-50 border-dashed`}
+                />
+              </div>
+
+              {/* Summary */}
+              <div className="space-y-3 pt-6 border-t border-gray-100">
+                <div className="flex justify-between text-sm text-gray-500 font-medium">
+                  <span>Subtotal ({selectedIds.size} barang)</span>
+                  <span>Rp {selectedTotal.toLocaleString('id-ID')}</span>
                 </div>
-                <div className="flex justify-between text-sm text-gray-600">
-                  <span>PPN 10%</span>
-                  <span className="font-semibold text-gray-800">Rp {tax.toLocaleString('id-ID')}</span>
-                </div>
-                <div className="flex justify-between pt-3 border-t border-gray-100">
-                  <span className="font-bold text-kulla-emerald-900">Total</span>
-                  <span className="font-display font-bold text-xl text-kulla-gold-600">
-                    Rp {grandTotal.toLocaleString('id-ID')}
+                <div className="flex justify-between items-center pt-4 border-t border-gray-100">
+                  <span className="font-bold text-kulla-emerald-900">Total Harga</span>
+                  <span className="font-display font-black text-2xl text-kulla-gold-600">
+                    Rp {selectedTotal.toLocaleString('id-ID')}
                   </span>
                 </div>
               </div>
 
-              {/* Customer Form */}
-              <div className="mb-5 pb-5 border-b border-gray-100">
-                <h3 className="font-bold text-sm text-kulla-emerald-900 mb-3 uppercase tracking-wide">Data Pengiriman</h3>
-                <div className="space-y-3">
-                  <input
-                    type="text"
-                    placeholder="Nama Lengkap *"
-                    value={customerInfo.name}
-                    onChange={(e) => setCustomerInfo({ ...customerInfo, name: e.target.value })}
-                    className={inputClass}
-                  />
-                  <input
-                    type="tel"
-                    placeholder="Nomor WhatsApp *"
-                    value={customerInfo.phone}
-                    onChange={(e) => setCustomerInfo({ ...customerInfo, phone: e.target.value })}
-                    className={inputClass}
-                  />
-                  <textarea
-                    placeholder="Alamat Pengiriman"
-                    value={customerInfo.address}
-                    onChange={(e) => setCustomerInfo({ ...customerInfo, address: e.target.value })}
-                    className={`${inputClass} resize-none h-20`}
-                  />
-                </div>
-              </div>
-
-              {/* Notes */}
-              <div className="mb-6">
-                <h3 className="font-bold text-sm text-kulla-emerald-900 mb-3 uppercase tracking-wide">Catatan (Opsional)</h3>
-                <textarea
-                  placeholder="Tambahkan catatan untuk pesanan Anda"
-                  value={orderNotes}
-                  onChange={(e) => setOrderNotes(e.target.value)}
-                  className={`${inputClass} resize-none h-20`}
-                />
-              </div>
-
-              {/* WhatsApp Checkout Button */}
+              {/* Action */}
               <button
                 onClick={handleCheckoutWhatsApp}
-                className="w-full flex items-center justify-center gap-3 bg-[#25d366] hover:bg-[#1ebe5d] text-white py-4 rounded-2xl font-bold text-base transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-[#25d366]/20"
+                disabled={selectedIds.size === 0 || isSubmitting}
+                className={`w-full mt-8 flex items-center justify-center gap-3 py-4 rounded-xl font-black text-base transition-all duration-300 shadow-lg ${
+                  selectedIds.size > 0 && !isSubmitting
+                  ? 'bg-kulla-emerald-800 hover:bg-kulla-emerald-900 text-white hover:-translate-y-1 shadow-kulla-emerald-900/20' 
+                  : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                }`}
               >
-                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-white">
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                </svg>
-                Checkout via WhatsApp
+                {isSubmitting ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <ShoppingBag className="w-5 h-5" />
+                )}
+                {isSubmitting ? 'Memproses...' : (selectedIds.size > 0 ? `Beli (${selectedIds.size}) Sekarang` : 'Pilih Produk Dulu')}
               </button>
-              <p className="text-xs text-gray-400 text-center mt-3">
-                Tim kami membalas dalam beberapa menit
-              </p>
             </div>
           </div>
         </div>
@@ -174,3 +340,4 @@ export default function CartPage() {
     </main>
   )
 }
+

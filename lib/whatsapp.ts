@@ -3,7 +3,7 @@
 // Format: country code + number (without + sign)
 // Example: 62812345678 for +62-812-345-678
 
-export const WHATSAPP_NUMBER = '6281234567890' // Replace with your WhatsApp number
+export const WHATSAPP_NUMBER = '62818123116' // Updated business number
 
 export interface OrderItem {
   name: string
@@ -21,10 +21,8 @@ export function generateOrderMessage(
   items: OrderItem[],
   customer: CustomerInfo,
   total: number,
-  tax: number,
   notes?: string
 ): string {
-  const grandTotal = total + tax
   const itemsList = items
     .map((item) => `• ${item.name} x${item.quantity} = Rp ${(item.price * item.quantity).toLocaleString('id-ID')}`)
     .join('\n')
@@ -41,10 +39,7 @@ Alamat: ${customer.address}
 ${itemsList}
 
 ────────────────────────
-Subtotal: Rp ${total.toLocaleString('id-ID')}
-PPN 10%: Rp ${tax.toLocaleString('id-ID')}
-────────────────────────
-*TOTAL: Rp ${grandTotal.toLocaleString('id-ID')}*
+*TOTAL: Rp ${total.toLocaleString('id-ID')}*
 ────────────────────────
 
 ${notes ? `*Catatan Tambahan:*\n${notes}\n` : ''}

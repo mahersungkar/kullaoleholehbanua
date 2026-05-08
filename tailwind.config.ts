@@ -8,17 +8,17 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        'kulla-emerald-900': '#1C1917', // New Primary
-        'kulla-emerald-800': '#292524',
-        'kulla-emerald-700': '#44403C', // New Secondary
-        'kulla-emerald-600': '#57534E',
-        'kulla-emerald-500': '#78716C',
-        'kulla-gold-700': '#A16207',
-        'kulla-gold-600': '#CA8A04', // New Accent
-        'kulla-gold-500': '#EAB308',
-        'kulla-gold-400': '#FACC15',
-        'kulla-gold-300': '#FEF08A',
-        'kulla-cream': '#FAFAF9',    // New Background
+        'kulla-emerald-900': '#003358', // Deep Navy from Logo
+        'kulla-emerald-800': '#112D4E',
+        'kulla-emerald-700': '#1E3E62',
+        'kulla-emerald-600': '#3E5C76',
+        'kulla-emerald-500': '#748DA6',
+        'kulla-gold-700': '#A17936',
+        'kulla-gold-600': '#BC8F46', // Primary Gold from Logo
+        'kulla-gold-500': '#D4AF37',
+        'kulla-gold-400': '#E5C76B',
+        'kulla-gold-300': '#F1D996',
+        'kulla-cream': '#FAFAF9',
         'kulla-warm': '#F5F5F4',
       },
       fontFamily: {
