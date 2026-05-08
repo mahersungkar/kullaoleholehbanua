@@ -59,12 +59,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Topbar */}
         <header className="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-8">
           <h2 className="font-bold text-xl text-gray-800">Sistem Manajemen KULLA</h2>
-          <div className="flex items-center gap-4">
-            <div className="text-sm font-medium text-gray-500">Admin Pusat</div>
-            <div className="w-10 h-10 rounded-full bg-kulla-emerald-100 flex items-center justify-center text-kulla-emerald-800 font-bold">
+          <Link href="/admin/profile" className="flex items-center gap-4 hover:bg-gray-50 p-2 rounded-xl transition-colors group">
+            <div className="text-right hidden sm:block">
+              <p className="text-sm font-bold text-gray-900">Admin Pusat</p>
+              <p className="text-[10px] font-medium text-gray-500 uppercase tracking-widest">Super Admin</p>
+            </div>
+            <div className="w-10 h-10 rounded-full bg-kulla-emerald-100 flex items-center justify-center text-kulla-emerald-800 font-bold group-hover:bg-kulla-emerald-200 transition-colors">
               AD
             </div>
-          </div>
+          </Link>
         </header>
 
         {/* Page Content */}
