@@ -22,5 +22,10 @@
 - **Insight:** The "Profile" section in an admin dashboard is not just an identity badge; it's the primary gateway to security settings. Using a dedicated "Detail Page" for this (rather than just a modal) allows for a more expansive "Security Center" feel, accommodating multi-step flows like password verification, MFA, and profile avatar management without cluttering the main layout.
 - **Actionable Rule:** Always make the profile identity section in the header a functional Link to a dedicated `/admin/profile` page. Use high-contrast "Super Admin" badges to reinforce authority and security hierarchy within the administrative UI.
 
+### [2026-05-08] Lesson: Unified Supabase Schema Design
+- **Context:** Designing the complete Supabase SQL schema to replace the mock DB.
+- **Insight:** A robust E-commerce schema must not only contain standard entities (`products`, `categories`) but also explicitly define normalized tracking entities (`orders`, `order_items`), dynamic UI content (`site_content`, `banners`), and administrative profiles (`admin_profiles` tied to `auth.users`).
+- **Actionable Rule:** When drafting SQL schemas for Supabase, immediately accompany tables with strict Row Level Security (RLS) policies that distinguish between public read access (for the frontend catalog) and authenticated admin access (for CRUD operations).
+
 
 
