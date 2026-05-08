@@ -1,32 +1,52 @@
 -- ==========================================
--- KULLA OLEH-OLEH BANUA - SUPABASE SCHEMA
+-- KULLA OLEH-OLEH BANUA - COMPLETE SUPABASE SCHEMA
 -- ==========================================
 
--- 1. Create Categories Table
-CREATE TABLE categories (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+-- 1. Create Admins / Profiles Table (For Profile Page & Security)
+CREATE TABLE public.admin_profiles (
+  id UUID NOT NULL DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
-  slug TEXT UNIQUE NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+  email TEXT NOT NULL UNIQUE,
+  role TEXT DEFAULT 'admin',
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT timezone('utc'::text, now()),
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT timezone('utc'::text, now()),
+  CONSTRAINT admin_profiles_pkey PRIMARY KEY (id)
 );
 
--- 2. Create Products Table
-CREATE TABLE products (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
+-- 2. Create Categories Table
+CREATE TABLE public.categories (
+  id UUID NOT NULL DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT timezone('utc'::text, now()),
+  CONSTRAINT categories_pkey PRIMARY KEY (id)
+);
+
+-- 3. Create Products Table
+CREATE TABLE public.products (
+  id UUID NOT NULL DEFAULT gen_random_uuid(),
+  category_id UUID,
   name TEXT NOT NULL,
   description TEXT NOT NULL,
   details TEXT,
   price NUMERIC NOT NULL DEFAULT 0,
+  promo_price NUMERIC,
+  is_promo BOOLEAN DEFAULT false,
   image_url TEXT NOT NULL,
-  badge TEXT, -- Example: 'Premium', 'Terlaris'
+  images TEXT[], -- Array of additional image URLs (gallery)
+  badge TEXT,
   is_featured BOOLEAN DEFAULT false,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+  seo_title TEXT,
+  seo_description TEXT,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT timezone('utc'::text, now()),
+  CONSTRAINT products_pkey PRIMARY KEY (id),
+  CONSTRAINT products_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE SET NULL
 );
 
--- 3. Create Banners Table
-CREATE TABLE banners (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+-- 4. Create Banners Table
+CREATE TABLE public.banners (
+  id UUID NOT NULL DEFAULT gen_random_uuid(),
   title1 TEXT NOT NULL,
   title2 TEXT,
   description TEXT,
@@ -35,120 +55,89 @@ CREATE TABLE banners (
   button_text TEXT,
   order_index INTEGER DEFAULT 0,
   is_active BOOLEAN DEFAULT true,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT timezone('utc'::text, now()),
+  CONSTRAINT banners_pkey PRIMARY KEY (id)
 );
 
--- 4. Create Site Content Table (For Dynamic Sections)
-CREATE TABLE site_content (
-  key TEXT PRIMARY KEY,
+-- 5. Create Articles Table
+CREATE TABLE public.articles (
+  id UUID NOT NULL DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL,
+  excerpt TEXT NOT NULL,
+  content TEXT NOT NULL,
+  image_url TEXT NOT NULL,
+  author TEXT NOT NULL DEFAULT 'Kulla Admin',
+  published_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT timezone('utc'::text, now()),
+  CONSTRAINT articles_pkey PRIMARY KEY (id)
+);
+
+-- 6. Create Site Content Table (For Dynamic Sections like Curated, Pesona, Contact)
+CREATE TABLE public.site_content (
+  key TEXT NOT NULL,
   content JSONB NOT NULL,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT timezone('utc'::text, now()),
+  CONSTRAINT site_content_pkey PRIMARY KEY (key)
 );
 
--- ==========================================
--- SEED DATA (INITIAL DATA)
--- ==========================================
-
--- ==========================================
--- SEED DATA (INITIAL DATA)
--- ==========================================
-
--- Insert Initial Categories
-INSERT INTO categories (name, slug) VALUES 
-('Semua Produk', 'semua'),
-('Berlian & Aksesoris', 'berlian'),
-('Kerajinan', 'kerajinan'),
-('Kuliner', 'kuliner'),
-('Boneka', 'boneka');
-
--- Insert Initial Banners (Based on UI Design)
-INSERT INTO banners (title1, title2, description, image_url, link_url, button_text, order_index, is_active) VALUES 
-(
-  'DISCOVER KALIMANTAN''S', 
-  'FINEST GIFTS', 
-  'Mahakarya budaya Banua — berlian, rotan, amplang, dan boneka tradisional.', 
-  '/hero_image.png', 
-  '#catalog', 
-  'Jelajahi Katalog', 
-  1, 
-  true
-),
-(
-  'KERAJINAN TANGAN', 
-  'AUTENTIK DAYAK', 
-  'Koleksi tas rotan dan anyaman premium langsung dari pengrajin lokal.', 
-  '/product_bag.png', 
-  '#catalog?cat=kerajinan', 
-  'Lihat Koleksi', 
-  2, 
-  true
-),
-(
-  'KULINER KHAS', 
-  'KALIMANTAN', 
-  'Nikmati kelezatan Amplang dan varian jajanan khas terbaik dari tanah Borneo.', 
-  '/product_amplang.png', 
-  '#catalog?cat=kuliner', 
-  'Beli Sekarang', 
-  3, 
-  true
+-- 7. Create Orders Table
+CREATE TABLE public.orders (
+  id UUID NOT NULL DEFAULT gen_random_uuid(),
+  customer_name TEXT NOT NULL,
+  customer_phone TEXT NOT NULL,
+  customer_address TEXT NOT NULL,
+  total_amount NUMERIC NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'pending', -- pending, processing, completed, cancelled
+  notes TEXT,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT timezone('utc'::text, now()),
+  CONSTRAINT orders_pkey PRIMARY KEY (id)
 );
 
--- Insert Initial Site Content
-INSERT INTO site_content (key, content) VALUES 
-(
-  'curated_section',
-  '{
-    "title1": "TEMUKAN KEUNIKAN KALIMANTAN,",
-    "title2": "PILIH OLEH-OLEH IMPIANMU",
-    "description": "Kalimantan cultural style dipadukan dengan estetika modern — temukan koleksi eksklusif yang menggabungkan keindahan tradisional dengan sentuhan masa kini.",
-    "img_left": "/product_amplang.png",
-    "img_right": "/product_bag.png",
-    "img_center": "/product_doll.png",
-    "badge_text": "Pilihan Utama"
-  }'
-),
-(
-  'pesona_section',
-  '{
-    "hashtag": "PESONA KALIMANTAN",
-    "title_main": "Warisan Budaya dalam",
-    "title_gold": "Setiap Produk",
-    "description1": "Kalimantan souvenir merupakan perpaduan harmonis antara tradisi dan modernitas, menghadirkan keunikan budaya dan kekayaan alam Banua dalam setiap mahakarya.",
-    "description2": "Setiap produk yang Anda beli langsung mendukung pengrajin lokal dan melestarikan tradisi budaya Kalimantan untuk generasi berikutnya.",
-    "features": [
-      "100% Produk Lokal Autentik",
-      "Pemberdayaan Pengrajin Daerah",
-      "Pelestarian Budaya Banua",
-      "Kualitas Premium Terjamin"
-    ],
-    "images": [
-      "/hero_image.png",
-      "/product_bag.png",
-      "/product_doll.png",
-      "/product_ring.png"
-    ]
-  }'
+-- 8. Create Order Items Table (Normalized)
+CREATE TABLE public.order_items (
+  id UUID NOT NULL DEFAULT gen_random_uuid(),
+  order_id UUID NOT NULL,
+  product_id UUID, -- Can be null if product is deleted
+  product_name TEXT NOT NULL, -- Stored historically in case product name changes
+  quantity INTEGER NOT NULL DEFAULT 1,
+  price NUMERIC NOT NULL, -- Price at the time of purchase
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT timezone('utc'::text, now()),
+  CONSTRAINT order_items_pkey PRIMARY KEY (id),
+  CONSTRAINT order_items_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE,
+  CONSTRAINT order_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE SET NULL
 );
-
 
 -- ==========================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- ==========================================
--- Make tables readable by everyone (public), but only modifiable by authenticated admins.
 
-ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
-ALTER TABLE products ENABLE ROW LEVEL SECURITY;
-ALTER TABLE banners ENABLE ROW LEVEL SECURITY;
-ALTER TABLE site_content ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.admin_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.banners ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.articles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.site_content ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 
--- Allow public read access
-CREATE POLICY "Allow public read-only access for categories" ON categories FOR SELECT USING (true);
-CREATE POLICY "Allow public read-only access for products" ON products FOR SELECT USING (true);
-CREATE POLICY "Allow public read-only access for banners" ON banners FOR SELECT USING (is_active = true);
-CREATE POLICY "Allow public read-only access for site_content" ON site_content FOR SELECT USING (true);
+-- Public Read Access for Frontend
+CREATE POLICY "Allow public read-only access for categories" ON public.categories FOR SELECT USING (true);
+CREATE POLICY "Allow public read-only access for products" ON public.products FOR SELECT USING (true);
+CREATE POLICY "Allow public read-only access for banners" ON public.banners FOR SELECT USING (is_active = true);
+CREATE POLICY "Allow public read-only access for articles" ON public.articles FOR SELECT USING (true);
+CREATE POLICY "Allow public read-only access for site_content" ON public.site_content FOR SELECT USING (true);
 
+-- Allow public to create orders (Checkout flow)
+CREATE POLICY "Allow public to insert orders" ON public.orders FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public to insert order_items" ON public.order_items FOR INSERT WITH CHECK (true);
 
--- Note: For Insert/Update/Delete, you can set up specific Auth policies later
--- Example for allowing authenticated users to insert (if they are admin):
--- CREATE POLICY "Allow admin full access for categories" ON categories FOR ALL USING (auth.role() = 'authenticated');
+-- Authenticated Admin Access (Full Access to all tables)
+-- Assuming authenticated users are admins
+CREATE POLICY "Allow authenticated full access for admin_profiles" ON public.admin_profiles FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Allow authenticated full access for categories" ON public.categories FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Allow authenticated full access for products" ON public.products FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Allow authenticated full access for banners" ON public.banners FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Allow authenticated full access for articles" ON public.articles FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Allow authenticated full access for site_content" ON public.site_content FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Allow authenticated full access for orders" ON public.orders FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Allow authenticated full access for order_items" ON public.order_items FOR ALL USING (auth.role() = 'authenticated');
