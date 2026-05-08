@@ -17,5 +17,10 @@
 - **Insight:** An e-commerce admin system must always mirror API endpoints with respective user interfaces. Even if an API endpoint like `/api/orders` exists and is used for dashboard overview stats, lacking a dedicated detail page (`/admin/orders`) creates an incomplete management experience.
 - **Actionable Rule:** Always cross-reference available backend entities (e.g. Products, Categories, Banners, Orders) against the UI layout menu to guarantee end-to-end management capability without loose endpoints.
 
+### [2026-05-08] Lesson: Administrative Profile UX & Identity
+- **Context:** Implementing the "Change Password" feature requested from the admin header profile section.
+- **Insight:** The "Profile" section in an admin dashboard is not just an identity badge; it's the primary gateway to security settings. Using a dedicated "Detail Page" for this (rather than just a modal) allows for a more expansive "Security Center" feel, accommodating multi-step flows like password verification, MFA, and profile avatar management without cluttering the main layout.
+- **Actionable Rule:** Always make the profile identity section in the header a functional Link to a dedicated `/admin/profile` page. Use high-contrast "Super Admin" badges to reinforce authority and security hierarchy within the administrative UI.
+
 
 
