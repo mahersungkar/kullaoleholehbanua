@@ -12,5 +12,10 @@
 - **Insight:** For a complex cart with selection logic, managing `selectedIds` as a `Set` in local state provides O(1) lookup and simple toggle logic. Grouping items using `useMemo` is essential to prevent unnecessary re-computations on every render.
 - **Actionable Rule:** When implementing category-based grouping, always ensure the group headers (category names) are functional links to improve "cross-selling" and navigation flow. Use a sticky summary panel for checkout to maintain visibility of the total price.
 
+### [2026-05-08] Lesson: Dashboard Completeness (End-to-End Flow)
+- **Context:** Resolving "lengkapi semua yang belum dilengkapi" request which surfaced missing admin UI for `Orders` despite existing `Orders` API.
+- **Insight:** An e-commerce admin system must always mirror API endpoints with respective user interfaces. Even if an API endpoint like `/api/orders` exists and is used for dashboard overview stats, lacking a dedicated detail page (`/admin/orders`) creates an incomplete management experience.
+- **Actionable Rule:** Always cross-reference available backend entities (e.g. Products, Categories, Banners, Orders) against the UI layout menu to guarantee end-to-end management capability without loose endpoints.
+
 
 
