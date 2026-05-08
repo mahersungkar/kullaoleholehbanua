@@ -1,7 +1,17 @@
 import Image from 'next/image'
 
-export function PesonaSection({ content }: { content?: any }) {
-  const data = content || {
+export interface PesonaContent {
+  hashtag: string;
+  title_main: string;
+  title_gold: string;
+  description1: string;
+  description2: string;
+  features: string[];
+  images: string[];
+}
+
+export function PesonaSection({ content }: { content?: PesonaContent }) {
+  const data: PesonaContent = content || {
     hashtag: "BEST PRODUK",
     title_main: "Warisan Budaya dalam",
     title_gold: "Setiap Produk",

@@ -4,13 +4,28 @@ import path from 'path';
 
 const DB_PATH = path.join(process.cwd(), 'lib', 'mock-db.json');
 
+// In-memory fallback for Vercel read-only environments
+let inMemoryOrders: any[] = [];
+
 async function getDB() {
-  const data = await fs.readFile(DB_PATH, 'utf8');
-  return JSON.parse(data);
+  try {
+    const data = await fs.readFile(DB_PATH, 'utf8');
+    const db = JSON.parse(data);
+    inMemoryOrders = db.orders || [];
+    return db;
+  } catch (error) {
+    console.warn('Failed to read from mock-db.json, using in-memory fallback.');
+    return { orders: inMemoryOrders };
+  }
 }
 
 async function saveDB(data: any) {
-  await fs.writeFile(DB_PATH, JSON.stringify(data, null, 2));
+  inMemoryOrders = data.orders || [];
+  try {
+    await fs.writeFile(DB_PATH, JSON.stringify(data, null, 2));
+  } catch (error) {
+    console.warn('Failed to write to mock-db.json, data saved in memory only.');
+  }
 }
 
 export async function GET() {
@@ -25,13 +40,14 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const orderData = await request.json();
-    const db = await getDB();
+    const newOrderId = `ord-${Date.now()}`;
     
+    const db = await getDB();
     if (!db.orders) db.orders = [];
     
     const newOrder = {
-      id: `ord-${Date.now()}`,
-      created_at: new Error().stack?.includes('POST') ? new Date().toISOString() : new Date().toISOString(), // Hack for timestamp
+      id: newOrderId,
+      created_at: new Date().toISOString(),
       ...orderData,
       status: 'pending'
     };
@@ -39,8 +55,9 @@ export async function POST(request: Request) {
     db.orders.push(newOrder);
     await saveDB(db);
     
-    return NextResponse.json({ success: true, orderId: newOrder.id });
+    return NextResponse.json({ success: true, orderId: newOrderId });
   } catch (error) {
+    console.error('Failed to log order:', error);
     return NextResponse.json({ error: 'Failed to log order' }, { status: 500 });
   }
 }

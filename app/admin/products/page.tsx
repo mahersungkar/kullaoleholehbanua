@@ -6,6 +6,7 @@ import { Plus, Edit, Trash2, Search, ArrowLeft, Upload, Loader2, X } from 'lucid
 import Image from 'next/image'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
+import Swal from 'sweetalert2'
 
 export default function AdminProductsPage() {
   const [view, setView] = useState<'list' | 'form'>('list')
@@ -14,6 +15,7 @@ export default function AdminProductsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -100,10 +102,7 @@ export default function AdminProductsPage() {
     })
   }
 
-  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-
+  const uploadFile = async (file: File) => {
     setIsUploading(true)
     try {
       const fileExt = file.name.split('.').pop()
@@ -128,6 +127,34 @@ export default function AdminProductsPage() {
     } finally {
       setIsUploading(false)
     }
+  }
+
+  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    await uploadFile(file)
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+  }
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+    const file = e.dataTransfer.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      toast.error('File harus berupa gambar')
+      return
+    }
+    await uploadFile(file)
   }
 
   const handleSave = async (e: React.FormEvent) => {
@@ -166,30 +193,52 @@ export default function AdminProductsPage() {
 
       if (!res.ok) throw new Error('Gagal menyimpan ke Mock DB')
 
-      toast.success(editId ? 'Produk berhasil diperbarui!' : 'Produk berhasil ditambahkan!')
+      await Swal.fire({
+        title: 'Berhasil!',
+        text: editId ? 'Produk berhasil diperbarui dan tersinkronisasi.' : 'Produk baru berhasil ditambahkan.',
+        icon: 'success',
+        confirmButtonColor: '#059669' // kulla-emerald-600
+      })
+      
       setView('list')
       resetForm()
       fetchData()
     } catch (error: any) {
-      toast.error('Gagal menyimpan: ' + error.message)
+      Swal.fire('Gagal!', error.message, 'error')
     } finally {
       setIsSaving(false)
     }
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Hapus produk ini secara permanen dari Mock DB?')) return
+    const result = await Swal.fire({
+      title: 'Hapus Produk?',
+      text: "Data yang dihapus tidak bisa dikembalikan!",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Ya, Hapus!',
+      cancelButtonText: 'Batal'
+    })
+
+    if (!result.isConfirmed) return
 
     try {
       const res = await fetch(`/api/products?id=${id}`, {
         method: 'DELETE'
       })
-      if (!res.ok) throw new Error('Gagal menghapus dari Mock DB')
+      if (!res.ok) throw new Error('Gagal menghapus data')
 
-      toast.success('Produk telah dihapus secara permanen')
+      await Swal.fire({
+        title: 'Terhapus!',
+        text: 'Produk telah dihapus secara permanen.',
+        icon: 'success',
+        confirmButtonColor: '#059669'
+      })
       fetchData()
     } catch (error: any) {
-      toast.error('Gagal menghapus: ' + error.message)
+      Swal.fire('Gagal!', error.message, 'error')
     }
   }
 
@@ -243,17 +292,22 @@ export default function AdminProductsPage() {
               ) : (
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-gray-300 rounded-2xl p-10 flex flex-col items-center justify-center text-center hover:bg-gray-50 cursor-pointer transition"
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  className={`border-2 border-dashed rounded-2xl p-10 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-300
+                    ${isDragging ? 'border-kulla-emerald-500 bg-kulla-emerald-50 scale-[1.02]' : 'border-gray-300 hover:border-kulla-emerald-300 hover:bg-gray-50 bg-white'}
+                  `}
                 >
                   {isUploading ? (
                     <Loader2 size={32} className="animate-spin text-kulla-emerald-600 mb-4" />
                   ) : (
-                    <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mb-4">
+                    <div className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 transition-colors ${isDragging ? 'bg-kulla-emerald-100' : 'bg-emerald-50'}`}>
                       <Upload size={24} className="text-kulla-emerald-600" />
                     </div>
                   )}
                   <p className="text-gray-900 font-bold mb-1">
-                    {isUploading ? 'Sedang mengunggah...' : 'Klik untuk upload foto produk'}
+                    {isUploading ? 'Sedang mengunggah...' : isDragging ? 'Lepaskan gambar di sini' : 'Klik atau Drag & Drop foto produk'}
                   </p>
                   <p className="text-sm text-gray-500">Format: JPG, PNG. Rekomendasi: 800x800px</p>
                 </div>

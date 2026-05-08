@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { LayoutDashboard, ShoppingBag, Tags, Image as ImageIcon, Settings, LogOut, BookOpen } from 'lucide-react'
-
+import { LayoutDashboard, ShoppingBag, Tags, Image as ImageIcon, Settings, LogOut, BookOpen, User } from 'lucide-react'
+import AuthGuard from '@/components/auth-guard'
 export const metadata = {
   title: 'KULLA Admin Dashboard',
 }
@@ -18,7 +18,8 @@ const MENU_ITEMS = [
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <AuthGuard>
+      <div className="min-h-screen bg-gray-50 flex">
       {/* Sidebar */}
       <aside className="w-64 bg-kulla-emerald-900 text-white flex flex-col hidden md:flex">
         <div className="h-28 flex items-center justify-center border-b border-white/10 p-6">
@@ -47,10 +48,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </nav>
 
         <div className="p-4 border-t border-white/10">
-          <Link href="/" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-red-500/20 text-red-300 hover:text-red-200 transition-colors text-sm font-semibold">
+          <Link href="/admin/profile" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition-colors text-sm font-semibold mb-2">
+            <User size={18} />
+            Profil Admin
+          </Link>
+          <button 
+            onClick={async () => {
+              const { supabase } = await import('@/lib/supabase');
+              await supabase.auth.signOut();
+            }}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-red-500/20 text-red-300 hover:text-red-200 transition-colors text-sm font-semibold"
+          >
             <LogOut size={18} />
             Keluar
-          </Link>
+          </button>
         </div>
       </aside>
 
@@ -76,5 +87,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </main>
     </div>
+    </AuthGuard>
   )
 }

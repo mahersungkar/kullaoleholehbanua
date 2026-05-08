@@ -108,10 +108,22 @@
     }
   ],
   "categories": [
-    { "id": "cat-1", "name": "Snack" },
-    { "id": "cat-2", "name": "Fashion" },
-    { "id": "cat-3", "name": "Jewellery" },
-    { "id": "cat-4", "name": "Souvenir" }
+    {
+      "id": "cat-1",
+      "name": "Snack"
+    },
+    {
+      "id": "cat-2",
+      "name": "Fashion"
+    },
+    {
+      "id": "cat-3",
+      "name": "Jewellery"
+    },
+    {
+      "id": "cat-4",
+      "name": "Souvenir"
+    }
   ],
   "banners": [
     {
@@ -142,7 +154,30 @@
       "button_text": "Jelajahi Fashion"
     }
   ],
-  "orders": [],
+  "orders": [
+    {
+      "id": "ord-1778228337997",
+      "created_at": "2026-05-08T08:18:57.998Z",
+      "customer": {
+        "name": "sbdsbdhs",
+        "phone": "09287328914",
+        "address": "sdjskds,ac bmnda"
+      },
+      "items": [
+        {
+          "id": "cincin-1",
+          "name": "Cincin Berlian Premium",
+          "price": 920000,
+          "image": "/product_ring.png",
+          "category": "Berlian & Aksesoris",
+          "quantity": 1
+        }
+      ],
+      "total": 920000,
+      "notes": "sjqndkjqdsbkjsb",
+      "status": "pending"
+    }
+  ],
   "articles": [
     {
       "id": "art-1",

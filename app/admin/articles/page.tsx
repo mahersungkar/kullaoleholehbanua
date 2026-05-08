@@ -1,17 +1,22 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { getArticles, type Article } from '@/lib/articles'
-import { Plus, Edit, Trash2, Loader2, ArrowLeft } from 'lucide-react'
+import { Plus, Edit, Trash2, Loader2, ArrowLeft, Upload, X } from 'lucide-react'
 import Image from 'next/image'
 import { toast } from 'sonner'
+import { supabase } from '@/lib/supabase'
+import Swal from 'sweetalert2'
 
 export default function AdminArticlesPage() {
   const [view, setView] = useState<'list' | 'form'>('list')
   const [articles, setArticles] = useState<Article[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [formData, setFormData] = useState({
     title: '',
@@ -63,6 +68,61 @@ export default function AdminArticlesPage() {
     })
   }
 
+  const uploadFile = async (file: File) => {
+    setIsUploading(true)
+    try {
+      const fileExt = file.name.split('.').pop()
+      const fileName = `${Math.random()}.${fileExt}`
+      const filePath = `articles/${fileName}`
+
+      const { error: uploadError } = await supabase.storage
+        .from('products')
+        .upload(filePath, file)
+
+      if (uploadError) throw uploadError
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('products')
+        .getPublicUrl(filePath)
+
+      setFormData({ ...formData, image: publicUrl })
+      toast.success('Gambar berhasil diunggah')
+    } catch (error: any) {
+      toast.error('Gagal unggah gambar: ' + error.message)
+      console.error(error)
+    } finally {
+      setIsUploading(false)
+    }
+  }
+
+  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    await uploadFile(file)
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+  }
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+    const file = e.dataTransfer.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      toast.error('File harus berupa gambar')
+      return
+    }
+    await uploadFile(file)
+  }
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSaving(true)
@@ -80,30 +140,52 @@ export default function AdminArticlesPage() {
 
       if (!res.ok) throw new Error('Gagal menyimpan artikel')
       
-      toast.success(editId ? 'Artikel berhasil diperbarui!' : 'Artikel berhasil ditambahkan!')
+      await Swal.fire({
+        title: 'Berhasil!',
+        text: editId ? 'Artikel berhasil diperbarui dan tersinkronisasi.' : 'Artikel baru berhasil ditambahkan.',
+        icon: 'success',
+        confirmButtonColor: '#059669' // kulla-emerald-600
+      })
+      
       setView('list')
       resetForm()
       fetchData()
     } catch (error: any) {
-      toast.error('Gagal menyimpan: ' + error.message)
+      Swal.fire('Gagal!', error.message, 'error')
     } finally {
       setIsSaving(false)
     }
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Hapus artikel ini secara permanen?')) return
+    const result = await Swal.fire({
+      title: 'Hapus Artikel?',
+      text: "Data yang dihapus tidak bisa dikembalikan!",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Ya, Hapus!',
+      cancelButtonText: 'Batal'
+    })
+
+    if (!result.isConfirmed) return
 
     try {
       const res = await fetch(`/api/articles?id=${id}`, {
         method: 'DELETE'
       })
-      if (!res.ok) throw new Error('Gagal menghapus artikel')
+      if (!res.ok) throw new Error('Gagal menghapus data')
       
-      toast.success('Artikel telah dihapus')
+      await Swal.fire({
+        title: 'Terhapus!',
+        text: 'Artikel telah dihapus secara permanen.',
+        icon: 'success',
+        confirmButtonColor: '#059669'
+      })
       fetchData()
     } catch (error: any) {
-      toast.error('Gagal menghapus: ' + error.message)
+      Swal.fire('Gagal!', error.message, 'error')
     }
   }
 
@@ -124,15 +206,59 @@ export default function AdminArticlesPage() {
           
           <form className="space-y-6" onSubmit={handleSave}>
             <div>
-              <label className="block text-sm font-bold text-gray-700 mb-2">URL Gambar Sampul *</label>
-              <input 
-                type="text" 
-                required
-                value={formData.image}
-                onChange={e => setFormData({...formData, image: e.target.value})}
-                placeholder="https://example.com/image.jpg atau /local-image.png" 
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none" 
+              <label className="block text-sm font-bold text-gray-700 mb-2">Foto Sampul Artikel *</label>
+              
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleUploadImage}
+                accept="image/*"
+                className="hidden"
               />
+
+              {formData.image ? (
+                <div className="relative w-full aspect-video sm:aspect-[2/1] rounded-2xl overflow-hidden group bg-gray-100 border border-gray-200">
+                  <Image src={formData.image} alt="Preview" fill className="object-cover" />
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="bg-white text-gray-900 px-4 py-2 rounded-xl font-bold text-sm hover:bg-gray-100 transition"
+                    >
+                      Ganti Gambar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, image: '' })}
+                      className="bg-red-600 text-white p-2 rounded-xl hover:bg-red-700 transition"
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  className={`border-2 border-dashed rounded-2xl p-10 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-300
+                    ${isDragging ? 'border-kulla-emerald-500 bg-kulla-emerald-50 scale-[1.02]' : 'border-gray-300 hover:border-kulla-emerald-300 hover:bg-gray-50 bg-white'}
+                  `}
+                >
+                  {isUploading ? (
+                    <Loader2 size={32} className="animate-spin text-kulla-emerald-600 mb-4" />
+                  ) : (
+                    <div className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 transition-colors ${isDragging ? 'bg-kulla-emerald-100' : 'bg-emerald-50'}`}>
+                      <Upload size={24} className="text-kulla-emerald-600" />
+                    </div>
+                  )}
+                  <p className="text-gray-900 font-bold mb-1">
+                    {isUploading ? 'Sedang mengunggah...' : isDragging ? 'Lepaskan gambar di sini' : 'Klik atau Drag & Drop foto sampul'}
+                  </p>
+                  <p className="text-sm text-gray-500">Format: JPG, PNG. Rekomendasi: 800x400px</p>
+                </div>
+              )}
             </div>
 
             <div>

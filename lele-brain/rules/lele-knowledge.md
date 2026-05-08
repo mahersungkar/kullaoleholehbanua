@@ -27,5 +27,10 @@
 - **Insight:** A robust E-commerce schema must not only contain standard entities (`products`, `categories`) but also explicitly define normalized tracking entities (`orders`, `order_items`), dynamic UI content (`site_content`, `banners`), and administrative profiles (`admin_profiles` tied to `auth.users`).
 - **Actionable Rule:** When drafting SQL schemas for Supabase, immediately accompany tables with strict Row Level Security (RLS) policies that distinguish between public read access (for the frontend catalog) and authenticated admin access (for CRUD operations).
 
+### [2026-05-08] Lesson: Native HTML5 Drag & Drop for Media Management
+- **Context:** Implementing a "Media Manager" for admins to upload and manage images via drag-and-drop without heavy external libraries.
+- **Insight:** Using `react-dropzone` or similar libraries can add unnecessary bundle size. Implementing native HTML5 `onDragOver`, `onDragLeave`, and `onDrop` combined with a hidden `<input type="file">` provides complete control over the UI state (e.g., highlighting the drop zone) while keeping the application lean and fast.
+- **Actionable Rule:** Always build a centralized Media Gallery (`/admin/media`) that allows uploading, previewing, deleting, and copying URLs. This decouples image uploading from individual forms (Products, Banners), providing a cleaner "Single Source of Truth" for static assets.
+
 
 

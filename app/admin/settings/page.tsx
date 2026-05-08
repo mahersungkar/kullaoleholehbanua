@@ -6,14 +6,16 @@ import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
 import Image from 'next/image'
 import type { CuratedSectionContent, PesonaSectionContent } from '@/lib/site-content'
+import Swal from 'sweetalert2'
 
 export default function AdminSettingsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [waNumber, setWaNumber] = useState('')
   const [adminName, setAdminName] = useState('Admin Pusat')
+  const [draggingField, setDraggingField] = useState<string | null>(null)
   
-  const [curated, setCurated] = useState<CuratedSectionContent>({
+  const [curated, setCurated] = useState<any>({
     title1: '',
     title2: '',
     description: '',
@@ -65,10 +67,16 @@ export default function AdminSettingsPage() {
         body: JSON.stringify({ key: 'curated_section', content: curated })
       })
       if (!res.ok) throw new Error('Gagal ke server')
-      toast.success('Bagian Koleksi Utama diperbarui')
+      
+      await Swal.fire({
+        title: 'Berhasil!',
+        text: 'Bagian Koleksi Utama berhasil diperbarui dan tersinkronisasi.',
+        icon: 'success',
+        confirmButtonColor: '#059669'
+      })
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Unknown error'
-      toast.error('Gagal menyimpan: ' + msg)
+      Swal.fire('Gagal!', msg, 'error')
     } finally {
       setIsSaving(false)
     }
@@ -83,12 +91,55 @@ export default function AdminSettingsPage() {
         body: JSON.stringify({ key: 'pesona_section', content: pesona })
       })
       if (!res.ok) throw new Error('Gagal ke server')
-      toast.success('Bagian Pesona Kalimantan diperbarui')
+      
+      await Swal.fire({
+        title: 'Berhasil!',
+        text: 'Bagian Pesona Kalimantan berhasil diperbarui dan tersinkronisasi.',
+        icon: 'success',
+        confirmButtonColor: '#059669'
+      })
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Unknown error'
-      toast.error('Gagal menyimpan: ' + msg)
+      Swal.fire('Gagal!', msg, 'error')
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const uploadFileToSection = async (file: File, section: 'curated' | 'pesona', field: string, index?: number) => {
+    if (!file) return
+
+    const fileExt = file.name.split('.').pop()
+    const fileName = `${Math.random()}.${fileExt}`
+    const filePath = `site/${fileName}`
+
+    try {
+      toast.loading('Mengunggah gambar...')
+      const { error: uploadError } = await supabase.storage
+        .from('products')
+        .upload(filePath, file)
+
+      if (uploadError) throw uploadError
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('products')
+        .getPublicUrl(filePath)
+
+      if (section === 'curated') {
+        setCurated({ ...curated, [field]: publicUrl })
+      } else if (section === 'pesona') {
+        if (index !== undefined) {
+          const newImages = [...pesona.images]
+          newImages[index] = publicUrl
+          setPesona({ ...pesona, images: newImages })
+        }
+      }
+      toast.dismiss()
+      toast.success('Gambar berhasil diunggah')
+    } catch (err: unknown) {
+      toast.dismiss()
+      const msg = err instanceof Error ? err.message : 'Unknown error'
+      toast.error('Gagal unggah: ' + msg)
     }
   }
 
@@ -98,42 +149,31 @@ export default function AdminSettingsPage() {
     input.accept = 'image/*'
     input.onchange = async (e: any) => {
       const file = e.target.files[0]
-      if (!file) return
-
-      const fileExt = file.name.split('.').pop()
-      const fileName = `${Math.random()}.${fileExt}`
-      const filePath = `site/${fileName}`
-
-      try {
-        toast.loading('Mengunggah gambar...')
-        const { error: uploadError } = await supabase.storage
-          .from('products')
-          .upload(filePath, file)
-
-        if (uploadError) throw uploadError
-
-        const { data: { publicUrl } } = supabase.storage
-          .from('products')
-          .getPublicUrl(filePath)
-
-        if (section === 'curated') {
-          setCurated({ ...curated, [field]: publicUrl })
-        } else if (section === 'pesona') {
-          if (index !== undefined) {
-            const newImages = [...pesona.images]
-            newImages[index] = publicUrl
-            setPesona({ ...pesona, images: newImages })
-          }
-        }
-        toast.dismiss()
-        toast.success('Gambar berhasil diunggah')
-      } catch (err: unknown) {
-        toast.dismiss()
-        const msg = err instanceof Error ? err.message : 'Unknown error'
-        toast.error('Gagal unggah: ' + msg)
-      }
+      await uploadFileToSection(file, section, field, index)
     }
     input.click()
+  }
+
+  const handleDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault()
+    setDraggingField(id)
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    setDraggingField(null)
+  }
+
+  const handleDrop = async (e: React.DragEvent, section: 'curated' | 'pesona', field: string, index?: number) => {
+    e.preventDefault()
+    setDraggingField(null)
+    const file = e.dataTransfer.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      toast.error('File harus berupa gambar')
+      return
+    }
+    await uploadFileToSection(file, section, field, index)
   }
 
   if (isLoading) {
@@ -168,7 +208,7 @@ export default function AdminSettingsPage() {
                 <input type="text" value={adminName} onChange={e => setAdminName(e.target.value)} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none" />
               </div>
             </div>
-            <button onClick={async () => { setIsSaving(true); try { const res = await fetch('/api/site-content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'admin-name', content: adminName }) }); if (!res.ok) throw new Error(); toast.success('Profil admin diperbarui'); } catch { toast.error('Gagal menyimpan profil'); } finally { setIsSaving(false); } }} disabled={isSaving} className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-kulla-emerald-900 transition disabled:opacity-50 w-full justify-center">
+            <button onClick={async () => { setIsSaving(true); try { const res = await fetch('/api/site-content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'admin-name', content: adminName }) }); if (!res.ok) throw new Error(); Swal.fire({title: 'Berhasil!', text: 'Profil admin diperbarui', icon: 'success', confirmButtonColor: '#059669'}); } catch { Swal.fire('Gagal!', 'Gagal menyimpan profil', 'error'); } finally { setIsSaving(false); } }} disabled={isSaving} className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-kulla-emerald-900 transition disabled:opacity-50 w-full justify-center">
               {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
               Simpan Profil
             </button>
@@ -191,7 +231,7 @@ export default function AdminSettingsPage() {
                 <input type="text" value={waNumber} onChange={e => setWaNumber(e.target.value)} placeholder="62818123116" className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none font-mono text-lg" />
               </div>
             </div>
-            <button onClick={async () => { setIsSaving(true); try { const res = await fetch('/api/site-content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'whatsapp-number', content: waNumber }) }); if (!res.ok) throw new Error(); toast.success('Nomor WhatsApp diperbarui'); } catch { toast.error('Gagal menyimpan nomor'); } finally { setIsSaving(false); } }} disabled={isSaving} className="flex items-center gap-2 bg-[#25d366] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1ebe5d] transition disabled:opacity-50 w-full justify-center">
+            <button onClick={async () => { setIsSaving(true); try { const res = await fetch('/api/site-content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'whatsapp-number', content: waNumber }) }); if (!res.ok) throw new Error(); Swal.fire({title: 'Berhasil!', text: 'Nomor WhatsApp diperbarui', icon: 'success', confirmButtonColor: '#059669'}); } catch { Swal.fire('Gagal!', 'Gagal menyimpan nomor WhatsApp', 'error'); } finally { setIsSaving(false); } }} disabled={isSaving} className="flex items-center gap-2 bg-[#25d366] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1ebe5d] transition disabled:opacity-50 w-full justify-center">
               {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
               Simpan Nomor
             </button>
@@ -258,12 +298,19 @@ export default function AdminSettingsPage() {
                 <div key={field} className="space-y-3">
                   <div 
                     onClick={() => handleUploadImage('curated', field)}
-                    className="relative aspect-[3/4] bg-gray-100 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center cursor-pointer hover:bg-gray-200 transition overflow-hidden"
+                    onDragOver={(e) => handleDragOver(e, `curated-${field}`)}
+                    onDragLeave={handleDragLeave}
+                    onDrop={(e) => handleDrop(e, 'curated', field)}
+                    className={`relative aspect-[3/4] rounded-xl border-2 border-dashed flex items-center justify-center cursor-pointer transition overflow-hidden
+                      ${draggingField === `curated-${field}` ? 'border-kulla-emerald-500 bg-kulla-emerald-50 scale-[1.02]' : 'border-gray-300 bg-gray-100 hover:bg-gray-200'}`}
                   >
                     {curated[field] ? (
                       <Image src={curated[field]} alt="Preview" fill className="object-cover" />
                     ) : (
-                      <ImageIcon size={24} className="text-gray-400" />
+                      <div className="flex flex-col items-center">
+                        <ImageIcon size={24} className={draggingField === `curated-${field}` ? "text-kulla-emerald-500" : "text-gray-400"} />
+                        {draggingField === `curated-${field}` && <span className="text-[10px] font-bold text-kulla-emerald-600 mt-2">Lepaskan Gambar</span>}
+                      </div>
                     )}
                   </div>
                   <input
@@ -390,12 +437,19 @@ export default function AdminSettingsPage() {
                   <div key={idx} className="space-y-2">
                     <div 
                       onClick={() => handleUploadImage('pesona', 'images', idx)}
-                      className="relative aspect-square bg-gray-100 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center cursor-pointer hover:bg-gray-200 transition overflow-hidden"
+                      onDragOver={(e) => handleDragOver(e, `pesona-${idx}`)}
+                      onDragLeave={handleDragLeave}
+                      onDrop={(e) => handleDrop(e, 'pesona', 'images', idx)}
+                      className={`relative aspect-square rounded-xl border-2 border-dashed flex items-center justify-center cursor-pointer transition overflow-hidden
+                        ${draggingField === `pesona-${idx}` ? 'border-kulla-emerald-500 bg-kulla-emerald-50 scale-[1.02]' : 'border-gray-300 bg-gray-100 hover:bg-gray-200'}`}
                     >
                       {img ? (
                         <Image src={img} alt="Preview" fill className="object-cover" />
                       ) : (
-                        <ImageIcon size={24} className="text-gray-400" />
+                        <div className="flex flex-col items-center">
+                          <ImageIcon size={24} className={draggingField === `pesona-${idx}` ? "text-kulla-emerald-500" : "text-gray-400"} />
+                          {draggingField === `pesona-${idx}` && <span className="text-[10px] font-bold text-kulla-emerald-600 mt-2">Lepaskan Gambar</span>}
+                        </div>
                       )}
                     </div>
                     <input

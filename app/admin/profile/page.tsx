@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { User, Lock, Mail, Shield, Save, Loader2, ArrowLeft, Camera } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import Swal from 'sweetalert2'
+import { supabase } from '@/lib/supabase'
 
 export default function AdminProfilePage() {
   const [isSaving, setIsSaving] = useState(false)
@@ -29,7 +31,7 @@ export default function AdminProfilePage() {
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault()
     
-    if (!formData.currentPassword || !formData.newPassword || !formData.confirmPassword) {
+    if (!formData.newPassword || !formData.confirmPassword) {
       toast.error('Mohon isi semua field password')
       return
     }
@@ -46,17 +48,32 @@ export default function AdminProfilePage() {
 
     setIsSaving(true)
     
-    // Simulasi ganti password
-    setTimeout(() => {
-      toast.success('Password berhasil diperbarui')
+    const { error } = await supabase.auth.updateUser({
+      password: formData.newPassword
+    })
+
+    if (error) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Gagal Ganti Password',
+        text: error.message,
+        confirmButtonColor: '#003358'
+      })
+    } else {
+      Swal.fire({
+        icon: 'success',
+        title: 'Berhasil',
+        text: 'Password berhasil diperbarui!',
+        confirmButtonColor: '#003358'
+      })
       setFormData({
         ...formData,
         currentPassword: '',
         newPassword: '',
         confirmPassword: ''
       })
-      setIsSaving(false)
-    }, 1500)
+    }
+    setIsSaving(false)
   }
 
   return (
@@ -170,16 +187,7 @@ export default function AdminProfilePage() {
               </h3>
             </div>
             <form onSubmit={handleChangePassword} className="p-8 space-y-6">
-              <div className="space-y-2">
-                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Password Saat Ini</label>
-                <input
-                  type="password"
-                  value={formData.currentPassword}
-                  onChange={(e) => setFormData({...formData, currentPassword: e.target.value})}
-                  className="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-red-900/5 focus:border-kulla-gold-500 transition-all font-bold text-gray-700"
-                  placeholder="••••••••"
-                />
-              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
                 <div className="space-y-2">
                   <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Password Baru</label>

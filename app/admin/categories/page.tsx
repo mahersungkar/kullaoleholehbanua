@@ -4,10 +4,18 @@ import { useState, useEffect } from 'react'
 import { Plus, Edit, Trash2, ArrowLeft, Loader2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
+import Swal from 'sweetalert2'
+
+interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  created_at?: string;
+}
 
 export default function AdminCategoriesPage() {
   const [view, setView] = useState<'list' | 'form'>('list')
-  const [categories, setCategories] = useState<any[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
@@ -37,7 +45,7 @@ export default function AdminCategoriesPage() {
     }
   }
 
-  const handleEdit = (cat: any) => {
+  const handleEdit = (cat: Category) => {
     setEditId(cat.id)
     setFormData({ name: cat.name, slug: cat.slug })
     setView('form')
@@ -58,33 +66,58 @@ export default function AdminCategoriesPage() {
           .update(formData)
           .eq('id', editId)
         if (error) throw error
-        toast.success('Kategori diperbarui')
       } else {
         const { error } = await supabase
           .from('categories')
           .insert([formData])
         if (error) throw error
-        toast.success('Kategori ditambahkan')
       }
+      
+      await Swal.fire({
+        title: 'Berhasil!',
+        text: editId ? 'Kategori berhasil diperbarui dan tersinkronisasi.' : 'Kategori baru berhasil ditambahkan.',
+        icon: 'success',
+        confirmButtonColor: '#059669' // kulla-emerald-600
+      })
+      
       setView('list')
       resetForm()
       fetchCategories()
     } catch (error: any) {
-      toast.error('Gagal menyimpan: ' + error.message)
+      Swal.fire('Gagal!', error.message, 'error')
     } finally {
       setIsSaving(false)
     }
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Hapus kategori ini? Produk terkait mungkin akan kehilangan kategori.')) return
+    const result = await Swal.fire({
+      title: 'Hapus Kategori?',
+      text: "Produk terkait mungkin akan kehilangan kategori. Data yang dihapus tidak bisa dikembalikan!",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Ya, Hapus!',
+      cancelButtonText: 'Batal'
+    })
+
+    if (!result.isConfirmed) return
+    
     try {
       const { error } = await supabase.from('categories').delete().eq('id', id)
       if (error) throw error
-      toast.success('Kategori dihapus')
+      
+      await Swal.fire({
+        title: 'Terhapus!',
+        text: 'Kategori telah dihapus secara permanen.',
+        icon: 'success',
+        confirmButtonColor: '#059669'
+      })
+      
       fetchCategories()
     } catch (error: any) {
-      toast.error('Gagal menghapus: ' + error.message)
+      Swal.fire('Gagal!', error.message, 'error')
     }
   }
 

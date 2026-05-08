@@ -7,6 +7,7 @@ import { Plus, Edit, Trash2, Power, ArrowLeft, Upload, Loader2, X, ImageIcon } f
 import Image from 'next/image'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
+import Swal from 'sweetalert2'
 
 interface BannerFormData {
   title1: string
@@ -27,6 +28,7 @@ export default function AdminBannersPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -95,10 +97,7 @@ export default function AdminBannersPage() {
     })
   }
 
-  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-
+  const uploadFile = async (file: File) => {
     setIsUploading(true)
     try {
       const fileExt = file.name.split('.').pop()
@@ -123,6 +122,34 @@ export default function AdminBannersPage() {
     } finally {
       setIsUploading(false)
     }
+  }
+
+  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    await uploadFile(file)
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+  }
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+    const file = e.dataTransfer.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      toast.error('File harus berupa gambar')
+      return
+    }
+    await uploadFile(file)
   }
 
   const handleSave = async (e: React.FormEvent) => {
@@ -172,13 +199,19 @@ export default function AdminBannersPage() {
 
       if (!res.ok) throw new Error('Gagal menyimpan ke Mock DB')
 
-      toast.success(editId ? 'Banner diperbarui' : 'Banner ditambahkan')
+      await Swal.fire({
+        title: 'Berhasil!',
+        text: editId ? 'Banner berhasil diperbarui dan tersinkronisasi.' : 'Banner baru berhasil ditambahkan.',
+        icon: 'success',
+        confirmButtonColor: '#059669' // kulla-emerald-600
+      })
+      
       setView('list')
       resetForm()
       fetchBanners()
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Unknown error'
-      toast.error('Gagal menyimpan: ' + message)
+      Swal.fire('Gagal!', message, 'error')
     } finally {
       setIsSaving(false)
     }
@@ -199,14 +232,32 @@ export default function AdminBannersPage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Hapus banner ini secara permanen dari Mock DB?')) return
+    const result = await Swal.fire({
+      title: 'Hapus Banner?',
+      text: "Data yang dihapus tidak bisa dikembalikan!",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Ya, Hapus!',
+      cancelButtonText: 'Batal'
+    })
+
+    if (!result.isConfirmed) return
+    
     try {
       const res = await fetch(`/api/banners?id=${id}`, { method: 'DELETE' })
       if (!res.ok) throw new Error()
-      toast.success('Banner dihapus secara permanen')
+      
+      await Swal.fire({
+        title: 'Terhapus!',
+        text: 'Banner telah dihapus secara permanen.',
+        icon: 'success',
+        confirmButtonColor: '#059669'
+      })
       fetchBanners()
     } catch {
-      toast.error('Gagal menghapus')
+      Swal.fire('Gagal!', 'Gagal menghapus banner', 'error')
     }
   }
 
@@ -237,13 +288,22 @@ export default function AdminBannersPage() {
                   </div>
                 </div>
               ) : (
-                <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-gray-300 rounded-2xl p-10 flex flex-col items-center justify-center text-center hover:bg-gray-50 cursor-pointer transition">
+                <div 
+                  onClick={() => fileInputRef.current?.click()} 
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  className={`border-2 border-dashed rounded-2xl p-10 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-300
+                    ${isDragging ? 'border-kulla-emerald-500 bg-kulla-emerald-50 scale-[1.02]' : 'border-gray-300 hover:border-kulla-emerald-300 hover:bg-gray-50 bg-white'}`}
+                >
                   {isUploading ? <Loader2 size={32} className="animate-spin text-kulla-emerald-600 mb-4" /> : (
-                    <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mb-4">
+                    <div className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 transition-colors ${isDragging ? 'bg-kulla-emerald-100' : 'bg-emerald-50'}`}>
                       <Upload size={24} className="text-kulla-emerald-600" />
                     </div>
                   )}
-                  <p className="text-gray-900 font-bold mb-1">Klik untuk upload gambar latar</p>
+                  <p className="text-gray-900 font-bold mb-1">
+                    {isUploading ? 'Sedang mengunggah...' : isDragging ? 'Lepaskan gambar di sini' : 'Klik atau Drag & Drop gambar latar'}
+                  </p>
                   <p className="text-sm text-gray-500">Format: JPG, PNG. Ukuran ideal: 1920x1080px</p>
                 </div>
               )}
