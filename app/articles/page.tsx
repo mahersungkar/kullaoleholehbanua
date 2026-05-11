@@ -75,7 +75,7 @@ export default async function ArticlesListPage() {
                   <div className="mt-auto flex items-center justify-between pt-6 border-t border-gray-100">
                     <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
                       <User size={14} className="text-kulla-emerald-800" />
-                      <span>{article.author}</span>
+                      <span>{article.author || 'Kulla Admin'}</span>
                     </div>
                     <Link href={`/articles/${article.id}`} className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-kulla-emerald-800 group-hover:bg-kulla-gold-500 group-hover:text-white transition-colors">
                       <ChevronRight size={18} />

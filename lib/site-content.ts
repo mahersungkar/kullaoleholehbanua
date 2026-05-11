@@ -1,4 +1,3 @@
-import { DUMMY_SITE_CONTENT } from './dummy-data'
 
 export interface CuratedSectionContent {
   title1: string
@@ -23,13 +22,17 @@ export interface PesonaSectionContent {
 
 export async function getSiteContent(key: string) {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const isClient = typeof window !== 'undefined';
+    const baseUrl = isClient ? '' : (
+      process.env.NEXT_PUBLIC_SITE_URL || 
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
+    );
     const res = await fetch(`${baseUrl}/api/site-content`, { cache: 'no-store' });
-    if (!res.ok) throw new Error();
+    if (!res.ok) return null;
     const data = await res.json();
-    return data[key] || (DUMMY_SITE_CONTENT as any)[key];
+    return data[key] || null;
   } catch (error) {
-    return (DUMMY_SITE_CONTENT as any)[key] || null;
+    return null;
   }
 }
 

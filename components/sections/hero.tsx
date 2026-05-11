@@ -4,15 +4,26 @@ import Image from 'next/image'
 import Link from 'next/link'
 import useEmblaCarousel from 'embla-carousel-react'
 import Autoplay from 'embla-carousel-autoplay'
+import { useState, useEffect } from 'react'
 
 import { type Banner } from '@/lib/banners'
 
 const FALLBACK_BANNERS: Banner[] = []
 
 export function HeroSection({ initialBanners = [] }: { initialBanners?: Banner[] }) {
+  const [waNumber, setWaNumber] = useState('62818123116')
   const [emblaRef] = useEmblaCarousel({ loop: true, align: 'center' }, [
-    Autoplay({ delay: 6000, stopOnInteraction: false })
+    Autoplay({ delay: 2000, stopOnInteraction: false })
   ])
+
+  useEffect(() => {
+    fetch('/api/site-content')
+      .then(res => res.json())
+      .then(data => {
+        if (data['whatsapp-number']) setWaNumber(data['whatsapp-number'])
+      })
+      .catch(() => {})
+  }, [])
 
   const banners = initialBanners.length > 0 ? initialBanners : FALLBACK_BANNERS
 
@@ -26,7 +37,7 @@ export function HeroSection({ initialBanners = [] }: { initialBanners?: Banner[]
     <section className="relative w-full mt-[82px] h-[calc(100vh-82px)] min-h-[500px] lg:h-[85vh] bg-kulla-emerald-900">
       <div className="overflow-hidden h-full" ref={emblaRef}>
         <div className="flex h-full touch-pan-y">
-          {banners.map((banner) => (
+          {banners.map((banner, index) => (
             <div key={banner.id} className="flex-[0_0_100%] min-w-0 relative h-full">
 
               {/* Full Background Image */}
@@ -35,7 +46,7 @@ export function HeroSection({ initialBanners = [] }: { initialBanners?: Banner[]
                   src={banner.image}
                   alt={banner.title2 || banner.title1 || 'KULLA Banner'}
                   fill
-                  priority={banner.id === 1}
+                  priority={index === 0}
                   className="object-cover object-center"
                   sizes="100vw"
                 />
@@ -82,7 +93,7 @@ export function HeroSection({ initialBanners = [] }: { initialBanners?: Banner[]
                         {banner.buttonText}
                       </Link>
                       <a
-                        href="https://wa.me/62818123116"
+                        href={`https://wa.me/${waNumber}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center justify-center gap-3 bg-white/10 hover:bg-white/20 text-white border border-white/40 px-8 py-3 rounded-full font-bold text-sm sm:text-base transition-all duration-300 hover:-translate-y-1 backdrop-blur-md shadow-[0_4px_12px_rgba(0,0,0,0.2)]"

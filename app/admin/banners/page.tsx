@@ -70,13 +70,13 @@ export default function AdminBannersPage() {
       title1: banner.title1 || '',
       title2: banner.title2 || '',
       description: banner.description || '',
-      image_url: banner.image_url || banner.image || '',
-      link_url: banner.link_url || banner.link || '',
-      button_text: banner.button_text || banner.buttonText || '',
+      image_url: banner.image_url || '',
+      link_url: banner.link_url || '',
+      button_text: banner.button_text || '',
       order_index: banner.order_index || 0,
       is_active: banner.is_active !== false,
-      show_text: Boolean(banner.title1 || banner.title2 || banner.description),
-      show_buttons: Boolean(banner.button_text || banner.buttonText)
+      show_text: banner.show_text !== false,
+      show_buttons: banner.show_buttons !== false
     })
     setView('form')
   }
@@ -105,20 +105,19 @@ export default function AdminBannersPage() {
       const filePath = `banners/${fileName}`
 
       const { error: uploadError } = await supabase.storage
-        .from('products')
+        .from('banners')
         .upload(filePath, file)
 
       if (uploadError) throw uploadError
 
       const { data: { publicUrl } } = supabase.storage
-        .from('products')
+        .from('banners')
         .getPublicUrl(filePath)
 
       setFormData({ ...formData, image_url: publicUrl })
       toast.success('Gambar banner berhasil diunggah')
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Unknown error'
-      toast.error('Gagal unggah: ' + message)
+    } catch (error: any) {
+      toast.error('Gagal unggah: ' + error.message)
     } finally {
       setIsUploading(false)
     }
@@ -161,57 +160,45 @@ export default function AdminBannersPage() {
 
     setIsSaving(true)
     try {
-      const payload: Record<string, unknown> = {
+      const payload = {
         id: editId,
+        title1: formData.show_text ? formData.title1 : '',
+        title2: formData.show_text ? formData.title2 : '',
+        description: formData.show_text ? formData.description : '',
         image_url: formData.image_url,
-        image: formData.image_url,
-        order_index: formData.order_index,
+        link_url: formData.show_buttons ? formData.link_url : '',
+        button_text: formData.show_buttons ? formData.button_text : '',
+        order_index: Number(formData.order_index),
         is_active: formData.is_active,
+        show_text: formData.show_text,
+        show_buttons: formData.show_buttons
       }
 
-      if (formData.show_text) {
-        payload.title1 = formData.title1
-        payload.title2 = formData.title2
-        payload.description = formData.description
-      } else {
-        payload.title1 = ''
-        payload.title2 = ''
-        payload.description = ''
-      }
-
-      if (formData.show_buttons) {
-        payload.button_text = formData.button_text
-        payload.buttonText = formData.button_text
-        payload.link_url = formData.link_url
-        payload.link = formData.link_url
-      } else {
-        payload.button_text = ''
-        payload.buttonText = ''
-        payload.link_url = ''
-        payload.link = ''
-      }
+      const { data: { session } } = await supabase.auth.getSession()
+      const headers: HeadersInit = { 'Content-Type': 'application/json' }
+      if (session) headers['Authorization'] = `Bearer ${session.access_token}`
 
       const res = await fetch('/api/banners', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload)
       })
 
-      if (!res.ok) throw new Error('Gagal menyimpan ke Mock DB')
+      const result = await res.json()
+      if (!res.ok) throw new Error(result.error || 'Gagal menyimpan ke database')
 
       await Swal.fire({
         title: 'Berhasil!',
-        text: editId ? 'Banner berhasil diperbarui dan tersinkronisasi.' : 'Banner baru berhasil ditambahkan.',
+        text: editId ? 'Banner berhasil diperbarui.' : 'Banner baru berhasil ditambahkan.',
         icon: 'success',
-        confirmButtonColor: '#059669' // kulla-emerald-600
+        confirmButtonColor: '#059669'
       })
       
       setView('list')
       resetForm()
       fetchBanners()
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Unknown error'
-      Swal.fire('Gagal!', message, 'error')
+    } catch (error: any) {
+      Swal.fire('Gagal!', error.message, 'error')
     } finally {
       setIsSaving(false)
     }
@@ -219,9 +206,13 @@ export default function AdminBannersPage() {
 
   const toggleStatus = async (banner: any) => {
     try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const headers: HeadersInit = { 'Content-Type': 'application/json' }
+      if (session) headers['Authorization'] = `Bearer ${session.access_token}`
+
       const res = await fetch('/api/banners', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ ...banner, is_active: !banner.is_active })
       })
       if (!res.ok) throw new Error()
@@ -246,12 +237,18 @@ export default function AdminBannersPage() {
     if (!result.isConfirmed) return
     
     try {
-      const res = await fetch(`/api/banners?id=${id}`, { method: 'DELETE' })
+      const { data: { session } } = await supabase.auth.getSession()
+      const headers: HeadersInit = session ? { 'Authorization': `Bearer ${session.access_token}` } : {}
+
+      const res = await fetch(`/api/banners?id=${id}`, { 
+        method: 'DELETE',
+        headers
+      })
       if (!res.ok) throw new Error()
       
       await Swal.fire({
         title: 'Terhapus!',
-        text: 'Banner telah dihapus secara permanen.',
+        text: 'Banner telah dihapus.',
         icon: 'success',
         confirmButtonColor: '#059669'
       })
@@ -274,7 +271,7 @@ export default function AdminBannersPage() {
           </h2>
 
           <form className="space-y-6" onSubmit={handleSave}>
-            {/* Image Upload - Required */}
+            {/* Image Upload */}
             <div>
               <label className="block text-sm font-bold text-gray-700 mb-2">Upload Gambar Background (Full Screen) *</label>
               <input type="file" ref={fileInputRef} onChange={handleUploadImage} className="hidden" accept="image/*" />
@@ -313,7 +310,7 @@ export default function AdminBannersPage() {
             <div className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl border border-gray-200">
               <div>
                 <p className="font-bold text-gray-800 text-sm">Tampilkan Teks Overlay</p>
-                <p className="text-xs text-gray-500 mt-0.5">Judul dan deskripsi di atas gambar (opsional)</p>
+                <p className="text-xs text-gray-500 mt-0.5">Judul dan deskripsi di atas gambar</p>
               </div>
               <button
                 type="button"
@@ -324,7 +321,7 @@ export default function AdminBannersPage() {
               </button>
             </div>
 
-            {/* Text Fields - Collapsible */}
+            {/* Text Fields */}
             {formData.show_text && (
               <div className="space-y-4 p-5 bg-blue-50/50 rounded-2xl border border-blue-100 animate-in fade-in slide-in-from-top-4 duration-300">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -365,7 +362,7 @@ export default function AdminBannersPage() {
             <div className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl border border-gray-200">
               <div>
                 <p className="font-bold text-gray-800 text-sm">Tampilkan Tombol Aksi</p>
-                <p className="text-xs text-gray-500 mt-0.5">Tombol &quot;Belanja Sekarang&quot; dan &quot;Chat to Order&quot; (opsional)</p>
+                <p className="text-xs text-gray-500 mt-0.5">Tombol &quot;Belanja Sekarang&quot; (opsional)</p>
               </div>
               <button
                 type="button"
@@ -376,12 +373,12 @@ export default function AdminBannersPage() {
               </button>
             </div>
 
-            {/* Button Fields - Collapsible */}
+            {/* Button Fields */}
             {formData.show_buttons && (
               <div className="space-y-4 p-5 bg-amber-50/50 rounded-2xl border border-amber-100 animate-in fade-in slide-in-from-top-4 duration-300">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-2">Teks Tombol Aksi</label>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">Teks Tombol</label>
                     <input
                       type="text"
                       value={formData.button_text}
@@ -391,12 +388,12 @@ export default function AdminBannersPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-2">Tujuan Tautan (URL)</label>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">URL Tujuan</label>
                     <input
                       type="text"
                       value={formData.link_url}
                       onChange={e => setFormData({...formData, link_url: e.target.value})}
-                      placeholder="Contoh: /catalog?category=kuliner"
+                      placeholder="Contoh: /catalog"
                       className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none"
                     />
                   </div>
@@ -404,7 +401,7 @@ export default function AdminBannersPage() {
               </div>
             )}
 
-            {/* Actions */}
+            {/* Footer Actions */}
             <div className="flex gap-4 pt-6 border-t border-gray-100">
               <button type="button" onClick={() => { setView('list'); resetForm(); }} className="px-8 py-3 bg-white border-2 border-gray-200 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition">
                 Batal
@@ -412,7 +409,7 @@ export default function AdminBannersPage() {
               <button
                 type="submit"
                 disabled={isSaving || isUploading}
-                className="flex items-center gap-2 px-8 py-3 bg-kulla-emerald-800 text-white rounded-xl font-bold hover:bg-kulla-emerald-900 transition shadow-lg shadow-kulla-emerald-900/20 disabled:opacity-50"
+                className="flex items-center gap-2 px-8 py-3 bg-kulla-emerald-800 text-white rounded-xl font-bold hover:bg-kulla-emerald-900 transition shadow-lg disabled:opacity-50"
               >
                 {isSaving && <Loader2 size={18} className="animate-spin" />}
                 {isSaving ? 'Menyimpan...' : 'Simpan Banner'}
@@ -429,9 +426,9 @@ export default function AdminBannersPage() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Manajemen Banner</h1>
-          <p className="text-gray-500 mt-1">Atur gambar slider hero. Teks dan tombol bersifat opsional.</p>
+          <p className="text-gray-500 mt-1">Atur gambar slider utama di halaman depan.</p>
         </div>
-        <button onClick={() => { resetForm(); setView('form'); }} className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-kulla-emerald-900 transition">
+        <button onClick={() => { resetForm(); setView('form'); }} className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-kulla-emerald-900 transition shadow-sm">
           <Plus size={18} />
           Tambah Banner
         </button>
@@ -441,13 +438,13 @@ export default function AdminBannersPage() {
         {isLoading ? (
           <div className="flex flex-col items-center justify-center h-64 text-gray-500">
             <Loader2 size={40} className="animate-spin mb-4 text-kulla-emerald-600" />
-            <p className="font-medium">Memuat banner...</p>
+            <p className="font-medium">Memuat data...</p>
           </div>
         ) : banners.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 text-gray-400">
             <ImageIcon size={48} className="mb-4" />
             <p className="font-medium text-gray-600">Belum ada banner</p>
-            <p className="text-sm">Klik &quot;Tambah Banner&quot; untuk menambahkan slider hero.</p>
+            <p className="text-sm">Klik tombol tambah untuk membuat banner pertama.</p>
           </div>
         ) : (
           <table className="w-full text-left border-collapse">
@@ -455,7 +452,7 @@ export default function AdminBannersPage() {
               <tr className="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
                 <th className="p-4 font-semibold">Preview</th>
                 <th className="p-4 font-semibold">Konten</th>
-                <th className="p-4 font-semibold">Status</th>
+                <th className="p-4 font-semibold text-center">Status</th>
                 <th className="p-4 font-semibold text-right">Aksi</th>
               </tr>
             </thead>
@@ -463,42 +460,42 @@ export default function AdminBannersPage() {
               {banners.map((banner) => (
                 <tr key={banner.id} className="hover:bg-gray-50 transition-colors">
                   <td className="p-4">
-                    <div className="relative w-36 h-20 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0 shadow-sm border border-gray-200">
-                      <Image src={banner.image_url || banner.image || '/placeholder.jpg'} alt={banner.title1 || 'Banner'} fill className="object-cover" />
+                    <div className="relative w-40 h-24 rounded-xl overflow-hidden bg-gray-100 shadow-sm border border-gray-200">
+                      <Image src={banner.image_url || '/placeholder.jpg'} alt="Banner" fill className="object-cover" />
                     </div>
                   </td>
                   <td className="p-4">
-                    {(banner.title1 || banner.title2) ? (
-                      <div>
-                        <p className="font-bold text-gray-900 text-sm">{banner.title1}</p>
-                        <p className="text-xs text-gray-500">{banner.title2}</p>
-                        {(banner.button_text || banner.buttonText) && (
+                    {banner.title1 || banner.title2 ? (
+                      <div className="max-w-xs">
+                        <p className="font-bold text-gray-900 text-sm truncate">{banner.title1}</p>
+                        <p className="text-xs text-gray-500 truncate">{banner.title2}</p>
+                        {banner.button_text && (
                           <span className="inline-block mt-1 px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold rounded-full">
-                            {banner.button_text || banner.buttonText}
+                            {banner.button_text}
                           </span>
                         )}
                       </div>
                     ) : (
-                      <span className="text-xs text-gray-400 italic">Gambar saja (tanpa teks)</span>
+                      <span className="text-xs text-gray-400 italic">Tanpa teks</span>
                     )}
                   </td>
-                  <td className="p-4">
+                  <td className="p-4 text-center">
                     <button
                       onClick={() => toggleStatus(banner)}
-                      className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-colors ${
-                        banner.is_active !== false ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                      className={`flex items-center gap-1.5 mx-auto px-3 py-1 rounded-full text-xs font-bold transition-colors ${
+                        banner.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
                       }`}
                     >
                       <Power size={12} />
-                      {banner.is_active !== false ? 'Aktif' : 'Nonaktif'}
+                      {banner.is_active ? 'Aktif' : 'Off'}
                     </button>
                   </td>
                   <td className="p-4">
                     <div className="flex justify-end gap-2">
-                      <button onClick={() => handleEdit(banner)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit">
+                      <button onClick={() => handleEdit(banner)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
                         <Edit size={16} />
                       </button>
-                      <button onClick={() => handleDelete(banner.id)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus">
+                      <button onClick={() => handleDelete(banner.id)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition">
                         <Trash2 size={16} />
                       </button>
                     </div>

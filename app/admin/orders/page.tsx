@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { ShoppingBag, Calendar, User, MapPin, Loader2, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
+import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
 
 interface Order {
@@ -30,7 +31,13 @@ export default function AdminOrdersPage() {
   const fetchOrders = async () => {
     setIsLoading(true)
     try {
-      const res = await fetch('/api/orders', { cache: 'no-store' })
+      const { data: { session } } = await supabase.auth.getSession()
+      const headers: HeadersInit = session ? { 'Authorization': `Bearer ${session.access_token}` } : {}
+
+      const res = await fetch('/api/orders', { 
+        cache: 'no-store',
+        headers
+      })
       if (!res.ok) throw new Error()
       const data = await res.json()
       setOrders(data.reverse() || [])

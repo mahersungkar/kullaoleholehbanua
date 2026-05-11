@@ -70,24 +70,24 @@ export default function LoginPage() {
           <h2 className="text-2xl font-bold text-center text-gray-800 mb-8">Admin Login</h2>
           <form onSubmit={handleLogin} className="space-y-6">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+              <label className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-widest text-[10px]">Email Address</label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-kulla-emerald-500 focus:border-kulla-emerald-500 transition-colors"
+                className="w-full px-5 py-4 rounded-2xl border border-gray-200 focus:border-kulla-gold-500 focus:bg-white bg-gray-50 outline-none shadow-none transition-all font-medium text-gray-700"
                 placeholder="admin@kulla.com"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+              <label className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-widest text-[10px]">Password</label>
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-kulla-emerald-500 focus:border-kulla-emerald-500 transition-colors"
+                className="w-full px-5 py-4 rounded-2xl border border-gray-200 focus:border-kulla-gold-500 focus:bg-white bg-gray-50 outline-none shadow-none transition-all font-medium text-gray-700"
                 placeholder="••••••••"
               />
             </div>

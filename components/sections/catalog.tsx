@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { type Product } from '@/lib/products'
+import { ProductCard } from '@/components/product-card'
 import useEmblaCarousel from 'embla-carousel-react'
 import Autoplay from 'embla-carousel-autoplay'
 
@@ -14,7 +15,7 @@ const WA_ICON = (
 
 export function CatalogSection({ initialProducts = [] }: { initialProducts?: Product[] }) {
   const [emblaRef] = useEmblaCarousel({ loop: true, align: 'start', slidesToScroll: 1 }, [
-    Autoplay({ delay: 3500, stopOnInteraction: true })
+    Autoplay({ delay: 2000, stopOnInteraction: false })
   ])
 
   // Menampilkan produk (jika kosong gunakan array kosong atau biarkan initialProducts)
@@ -38,55 +39,7 @@ export function CatalogSection({ initialProducts = [] }: { initialProducts?: Pro
           <div className="flex -ml-4 py-4">
             {featuredProducts.map((product) => (
               <div key={product.id} className="pl-4 flex-[0_0_85%] sm:flex-[0_0_50%] md:flex-[0_0_33.33%] lg:flex-[0_0_25%] min-w-0">
-                <article
-                  className="bg-white rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.06)] hover:shadow-[0_12px_40px_rgba(0,0,0,0.12)] transition-all duration-300 hover:-translate-y-2 flex flex-col h-full"
-                >
-                  {/* Image */}
-                  <div className="relative aspect-square bg-gray-50 overflow-hidden group">
-                    <Image
-                      src={product.image}
-                      alt={product.name}
-                      fill
-                      className="object-cover transition-transform duration-500 group-hover:scale-110"
-                      sizes="(max-width: 640px) 85vw, (max-width: 1024px) 33vw, 25vw"
-                    />
-                    {product.badge && (
-                      <span className={`absolute top-3 right-3 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider z-10 ${
-                        product.badge === 'Terlaris'
-                          ? 'bg-kulla-gold-500 text-kulla-emerald-900'
-                          : 'bg-kulla-emerald-800 text-white'
-                      }`}>
-                        {product.badge}
-                      </span>
-                    )}
-                    {/* WhatsApp Chat Bubble */}
-                    <a
-                      href={`https://wa.me/6281234567890?text=${encodeURIComponent(`Halo KULLA, saya tertarik dengan ${product.name}`)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="absolute bottom-3 left-3 flex items-center gap-1.5 bg-[#25d366] hover:bg-[#1ebe5d] text-white text-[10px] font-bold px-3 py-1.5 rounded-full shadow-lg transition-all duration-200 hover:scale-105 z-10"
-                    >
-                      {WA_ICON}
-                      <span>Chat to order</span>
-                    </a>
-                  </div>
-
-                  {/* Info */}
-                  <div className="p-4 sm:p-5 flex flex-col flex-grow">
-                    <h3 className="font-display font-semibold text-base text-kulla-emerald-900 leading-snug mb-1 line-clamp-2">
-                      {product.name}
-                    </h3>
-                    <p className="font-bold text-lg text-kulla-gold-600 mb-4">
-                      Rp {product.price.toLocaleString('id-ID')}
-                    </p>
-                    <Link
-                      href={`/product/${product.id}`}
-                      className="mt-auto block w-full text-center bg-kulla-emerald-800 hover:bg-kulla-emerald-900 text-white py-3 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wide transition-all duration-200 hover:-translate-y-0.5 shadow-sm"
-                    >
-                      TAMBAH KE KERANJANG
-                    </Link>
-                  </div>
-                </article>
+                <ProductCard product={product} />
               </div>
             ))}
           </div>

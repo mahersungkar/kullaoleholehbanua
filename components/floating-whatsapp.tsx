@@ -8,10 +8,10 @@ export function FloatingWhatsApp() {
   const [isHovered, setIsHovered] = useState(false)
   const [waNumber, setWaNumber] = useState('62818123116')
 
-  const isAdminPage = pathname.startsWith('/admin')
+  const isHiddenPage = pathname.startsWith('/admin') || pathname.startsWith('/login')
 
   useEffect(() => {
-    if (isAdminPage) return
+    if (isHiddenPage) return
 
     fetch('/api/site-content')
       .then(res => res.json())
@@ -20,9 +20,9 @@ export function FloatingWhatsApp() {
         if (number) setWaNumber(number)
       })
       .catch(() => {})
-  }, [isAdminPage])
+  }, [isHiddenPage])
 
-  if (isAdminPage) return null
+  if (isHiddenPage) return null
 
   const waLink = `https://wa.me/${waNumber}?text=${encodeURIComponent('Halo KULLA, saya ingin bertanya tentang produk Anda.')}`
 

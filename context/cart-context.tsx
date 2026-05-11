@@ -105,7 +105,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 export function useCart() {
   const context = useContext(CartContext)
   if (context === undefined) {
-    throw new Error('useCart must be used within a CartProvider')
+    console.error('useCart must be used within a CartProvider. Returning fallback.');
+    return {
+      items: [],
+      addToCart: () => {},
+      removeFromCart: () => {},
+      updateQuantity: () => {},
+      clearCart: () => {},
+      getTotalPrice: () => 0,
+      getTotalItems: () => 0,
+    }
   }
   return context
 }

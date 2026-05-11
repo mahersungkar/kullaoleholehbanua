@@ -5,7 +5,8 @@ import { CatalogSection } from '@/components/sections/catalog'
 import { PromoSection } from '@/components/sections/promo'
 import { PesonaSection } from '@/components/sections/pesona'
 import { CuratedSection } from '@/components/sections/curated'
-import { NewsletterSection } from '@/components/sections/newsletter'
+import { WhatsAppGroupSection } from '@/components/sections/whatsapp-group'
+
 import { ArticlesSection } from '@/components/sections/articles'
 import { getProducts } from '@/lib/products'
 import { getBanners } from '@/lib/banners'
@@ -13,13 +14,17 @@ import { getArticles } from '@/lib/articles'
 
 import { getSiteContent } from '@/lib/site-content'
 
+export const dynamic = 'force-dynamic'
+
 export default async function Home() {
-  const [products, banners, curatedContent, pesonaContent, articles] = await Promise.all([
+  const [products, banners, curatedContent, pesonaContent, articles, waGroupLink, waGroupContent] = await Promise.all([
     getProducts(),
     getBanners(),
     getSiteContent('curated_section'),
     getSiteContent('pesona_section'),
-    getArticles()
+    getArticles(),
+    getSiteContent('whatsapp_group_link'),
+    getSiteContent('whatsapp_group_section')
   ])
 
 
@@ -31,12 +36,12 @@ export default async function Home() {
 
       <PromoSection initialProducts={products} />
       <ArticlesSection initialArticles={articles} />
-      <PesonaSection content={pesonaContent} />
-      <CuratedSection content={curatedContent} />
+      <PesonaSection content={pesonaContent && Object.keys(pesonaContent).length > 0 ? pesonaContent : undefined} />
+      <CuratedSection content={curatedContent && Object.keys(curatedContent).length > 0 ? curatedContent : undefined} />
+      
+      <WhatsAppGroupSection groupLink={waGroupLink} content={waGroupContent} />
 
-      <NewsletterSection />
       <Footer />
     </main>
   )
 }
-

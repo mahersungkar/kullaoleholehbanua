@@ -1,29 +1,48 @@
 import { MetadataRoute } from 'next'
 import { getProducts } from '@/lib/products'
+import { getArticles } from '@/lib/articles'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const baseUrl = 'https://kulla.vercel.app'
+
+  // Fetch data for dynamic routes
   const products = await getProducts()
-  
+  const articles = await getArticles()
+
   const productUrls = products.map((product) => ({
-    url: `https://kulla-web.vercel.app/product/${product.id}`,
+    url: `${baseUrl}/product/${product.id}`,
     lastModified: new Date(),
     changeFrequency: 'weekly' as const,
     priority: 0.8,
   }))
 
-  return [
+  const articleUrls = articles.map((article) => ({
+    url: `${baseUrl}/articles/${article.id}`,
+    lastModified: new Date(),
+    changeFrequency: 'monthly' as const,
+    priority: 0.6,
+  }))
+
+  const staticUrls = [
     {
-      url: 'https://kulla-web.vercel.app',
+      url: baseUrl,
       lastModified: new Date(),
-      changeFrequency: 'daily',
+      changeFrequency: 'daily' as const,
       priority: 1,
     },
     {
-      url: 'https://kulla-web.vercel.app/catalog',
+      url: `${baseUrl}/catalog`,
       lastModified: new Date(),
-      changeFrequency: 'daily',
+      changeFrequency: 'daily' as const,
       priority: 0.9,
     },
-    ...productUrls,
+    {
+      url: `${baseUrl}/cart`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly' as const,
+      priority: 0.3,
+    },
   ]
+
+  return [...staticUrls, ...productUrls, ...articleUrls]
 }

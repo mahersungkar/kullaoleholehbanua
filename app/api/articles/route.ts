@@ -1,80 +1,97 @@
+export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
-import fs from 'fs/promises';
-import path from 'path';
-import { DUMMY_ARTICLES } from '@/lib/dummy-data';
+import { supabaseAdmin as supabase } from '@/lib/supabase-admin';
+import { checkAuth } from '@/lib/api-auth';
+import { z } from 'zod';
 
-const DB_PATH = path.join(process.cwd(), 'lib', 'mock-db.json');
-
-async function getDB() {
-  try {
-    const data = await fs.readFile(DB_PATH, 'utf8');
-    const db = JSON.parse(data);
-    if (!db.articles) {
-      db.articles = DUMMY_ARTICLES;
-      await fs.writeFile(DB_PATH, JSON.stringify(db, null, 2));
-    }
-    return db;
-  } catch (err) {
-    return { articles: DUMMY_ARTICLES };
-  }
-}
-
-async function saveDB(data: any) {
-  await fs.writeFile(DB_PATH, JSON.stringify(data, null, 2));
-}
+const articleSchema = z.object({
+  title: z.string().min(1),
+  excerpt: z.string().min(1), // NOT NULL
+  content: z.string().min(1), // NOT NULL
+  image_url: z.string().min(1), // NOT NULL
+  published_date: z.string().optional().nullable(),
+  author: z.string().optional().nullable(),
+});
 
 export async function GET() {
   try {
-    const db = await getDB();
-    return NextResponse.json(db.articles || DUMMY_ARTICLES);
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to read DB' }, { status: 500 });
+    const { data, error } = await supabase
+      .from('articles')
+      .select('*')
+      .order('published_date', { ascending: false });
+
+    if (error) throw error;
+    
+    const articles = data.map(a => ({
+      ...a,
+      image: a.image_url,
+      date: a.published_date
+    }));
+
+    return NextResponse.json(articles);
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
+  const user = await checkAuth();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
-    const article = await request.json();
-    const db = await getDB();
-    if (!db.articles) db.articles = [];
+    const body = await request.json();
+    const { id } = body;
     
-    if (article.id) {
-      // Update
-      const index = db.articles.findIndex((a: any) => a.id === article.id);
-      if (index !== -1) {
-        db.articles[index] = { ...db.articles[index], ...article };
-      } else {
-        db.articles.push(article);
-      }
-    } else {
-      // Create
-      const newArticle = {
-        ...article,
-        id: `art-${Date.now()}`
-      };
-      db.articles.push(newArticle);
+    // Normalize and Clean Data sesuai Skema SQL Bos
+    const cleanData = {
+      title: body.title,
+      content: body.content || '',
+      excerpt: body.excerpt || body.content?.substring(0, 150) || '-',
+      image_url: body.image || body.image_url || '',
+      published_date: body.date || body.published_date || new Date().toISOString().split('T')[0],
+      author: body.author || ''
+    };
+
+    const validation = articleSchema.safeParse(cleanData);
+    if (!validation.success) {
+      return NextResponse.json({ error: 'Validation failed', details: validation.error.format() }, { status: 400 });
     }
-    
-    await saveDB(db);
+
+    const payload = validation.data;
+    let result;
+
+    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || '');
+
+    if (id && isUUID) {
+      result = await supabase.from('articles').update(payload).eq('id', id);
+    } else {
+      result = await supabase.from('articles').insert([payload]);
+    }
+
+    if (result.error) {
+      console.error('Supabase Error:', result.error);
+      return NextResponse.json({ error: result.error.message }, { status: 500 });
+    }
+
     return NextResponse.json({ success: true });
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to save article' }, { status: 500 });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
 
 export async function DELETE(request: Request) {
+  if (!(await checkAuth())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
-    const db = await getDB();
-    
-    if (db.articles) {
-      db.articles = db.articles.filter((a: any) => a.id !== id);
-      await saveDB(db);
-    }
-    
+    const { error } = await supabase.from('articles').delete().eq('id', id);
+    if (error) throw error;
     return NextResponse.json({ success: true });
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to delete article' }, { status: 500 });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

@@ -67,6 +67,25 @@ export default async function ArticleDetailPage({ params }: PageProps) {
     <main className="min-h-screen bg-kulla-cream pt-[72px]">
       <Header />
       
+      {/* Structured Data for SEO */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            "headline": article.title,
+            "image": article.image,
+            "datePublished": article.date,
+            "author": {
+              "@type": "Person",
+              "name": article.author || 'Kulla Admin'
+            },
+            "description": article.excerpt
+          })
+        }}
+      />
+      
       {/* Article Header */}
       <div className="bg-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
@@ -85,7 +104,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
             </div>
             <div className="flex items-center gap-2">
               <User size={16} className="text-kulla-gold-500" />
-              <span>{article.author}</span>
+              <span>{article.author || 'Kulla Admin'}</span>
             </div>
             <div className="flex items-center gap-2">
               <Clock size={16} className="text-kulla-gold-500" />

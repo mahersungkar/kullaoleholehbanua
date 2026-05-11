@@ -1,54 +1,63 @@
+export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
-import fs from 'fs/promises';
-import path from 'path';
-import { DUMMY_SITE_CONTENT } from '@/lib/dummy-data';
-
-const DB_PATH = path.join(process.cwd(), 'lib', 'mock-db.json');
-
-async function getDB() {
-  try {
-    const data = await fs.readFile(DB_PATH, 'utf8');
-    const db = JSON.parse(data);
-    if (!db.site_content) {
-      db.site_content = DUMMY_SITE_CONTENT;
-      await fs.writeFile(DB_PATH, JSON.stringify(db, null, 2));
-    }
-    return db;
-  } catch (err) {
-    return { site_content: DUMMY_SITE_CONTENT };
-  }
-}
-
-async function saveDB(data: any) {
-  await fs.writeFile(DB_PATH, JSON.stringify(data, null, 2));
-}
+import { supabaseAdmin as supabase } from '@/lib/supabase-admin';
+import { checkAuth } from '@/lib/api-auth';
 
 export async function GET() {
   try {
-    const db = await getDB();
-    return NextResponse.json(db.site_content || DUMMY_SITE_CONTENT);
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to read DB' }, { status: 500 });
+    const { data, error } = await supabase
+      .from('site_content')
+      .select('*');
+
+    if (error) throw error;
+
+    // Transform array of {key, content} to a single object { [key]: content }
+    const siteContent = data.reduce((acc: any, item: any) => {
+      acc[item.key] = item.content;
+      return acc;
+    }, {});
+
+    return NextResponse.json(siteContent);
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
+  if (!(await checkAuth())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   try {
     const body = await request.json();
-    const db = await getDB();
-    
-    // Body should be { key: 'pesona_section', content: {...} }
-    const { key, content } = body;
-    
-    if (key && content) {
-      if (!db.site_content) db.site_content = {};
-      db.site_content[key] = content;
-      await saveDB(db);
-      return NextResponse.json({ success: true, site_content: db.site_content });
+    const { key, content, batch } = body;
+
+    if (batch && Array.isArray(batch)) {
+      // BATCH UPDATE
+      const { error } = await supabase
+        .from('site_content')
+        .upsert(batch.map((item: any) => ({
+          key: item.key,
+          content: item.content,
+          updated_at: new Date().toISOString()
+        })));
+      
+      if (error) throw error;
+      return NextResponse.json({ success: true });
     }
-    
-    return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to update site content' }, { status: 500 });
+
+    if (!key || !content) {
+      return NextResponse.json({ error: 'Key and content are required' }, { status: 400 });
+    }
+
+    const { error } = await supabase
+      .from('site_content')
+      .upsert({ key, content, updated_at: new Date().toISOString() });
+
+    if (error) throw error;
+
+    return NextResponse.json({ success: true });
+  } catch (error: any) {
+    console.error('Site Content Update Error:', error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

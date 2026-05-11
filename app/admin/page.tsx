@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Loader2, PlusCircle, ShoppingBag, Package, List, Image as ImageIcon, ExternalLink, Calendar, User, MapPin } from 'lucide-react'
 import Link from 'next/link'
+import { supabase } from '@/lib/supabase'
 
 interface Order {
   id: string
@@ -19,10 +20,10 @@ interface Order {
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState([
-    { label: 'Total Produk', value: '0', icon: Package, color: 'text-blue-600' },
-    { label: 'Kategori', value: '0', icon: List, color: 'text-purple-600' },
-    { label: 'Banner Aktif', value: '0', icon: ImageIcon, color: 'text-orange-600' },
-    { label: 'Total Pesanan', value: '0', icon: ShoppingBag, color: 'text-green-600' },
+    { label: 'Total Produk', value: '0', icon: Package, color: 'text-blue-600', href: '/admin/products' },
+    { label: 'Kategori', value: '0', icon: List, color: 'text-purple-600', href: '/admin/categories' },
+    { label: 'Banner Aktif', value: '0', icon: ImageIcon, color: 'text-orange-600', href: '/admin/banners' },
+    { label: 'Total Pesanan', value: '0', icon: ShoppingBag, color: 'text-green-600', href: '/admin/orders' },
   ])
   const [orders, setOrders] = useState<Order[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -30,18 +31,21 @@ export default function AdminDashboard() {
   useEffect(() => {
     async function fetchAllData() {
       try {
+        const { data: { session } } = await supabase.auth.getSession()
+        const headers: HeadersInit = session ? { 'Authorization': `Bearer ${session.access_token}` } : {}
+
         const [resProducts, resCategories, resBanners, resOrders] = await Promise.all([
-          fetch('/api/products').then(r => r.json()),
-          fetch('/api/categories').then(r => r.json()),
-          fetch('/api/banners').then(r => r.json()),
-          fetch('/api/orders').then(r => r.json())
+          fetch('/api/products', { headers }).then(r => r.json()),
+          fetch('/api/categories', { headers }).then(r => r.json()),
+          fetch('/api/banners', { headers }).then(r => r.json()),
+          fetch('/api/orders', { headers }).then(r => r.json())
         ])
 
         setStats([
-          { label: 'Total Produk', value: (resProducts?.length || 0).toString(), icon: Package, color: 'text-blue-600' },
-          { label: 'Kategori', value: (resCategories?.length || 0).toString(), icon: List, color: 'text-purple-600' },
-          { label: 'Banner Aktif', value: (resBanners?.length || 0).toString(), icon: ImageIcon, color: 'text-orange-600' },
-          { label: 'Total Pesanan', value: (resOrders?.length || 0).toString(), icon: ShoppingBag, color: 'text-green-600' },
+          { label: 'Total Produk', value: (resProducts?.length || 0).toString(), icon: Package, color: 'text-blue-600', href: '/admin/products' },
+          { label: 'Kategori', value: (resCategories?.length || 0).toString(), icon: List, color: 'text-purple-600', href: '/admin/categories' },
+          { label: 'Banner Aktif', value: (resBanners?.length || 0).toString(), icon: ImageIcon, color: 'text-orange-600', href: '/admin/banners' },
+          { label: 'Total Pesanan', value: (resOrders?.length || 0).toString(), icon: ShoppingBag, color: 'text-green-600', href: '/admin/orders' },
         ])
 
         setOrders(resOrders?.reverse().slice(0, 5) || []) // Get latest 5
@@ -91,7 +95,11 @@ export default function AdminDashboard() {
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map((stat, i) => (
-          <div key={i} className="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 flex items-center gap-5 group hover:shadow-xl transition-all duration-300">
+          <Link 
+            key={i} 
+            href={stat.href}
+            className="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 flex items-center gap-5 group hover:shadow-xl transition-all duration-300 hover:scale-[1.02] active:scale-95"
+          >
             <div className={`p-4 rounded-2xl bg-gray-50 group-hover:bg-white transition-colors`}>
               <stat.icon className={`${stat.color}`} size={28} />
             </div>
@@ -99,7 +107,7 @@ export default function AdminDashboard() {
               <h3 className="text-gray-400 text-xs font-black uppercase tracking-widest">{stat.label}</h3>
               <p className="text-3xl font-black text-kulla-emerald-900">{stat.value}</p>
             </div>
-          </div>
+          </Link>
         ))}
       </div>
 

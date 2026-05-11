@@ -101,7 +101,7 @@ export function Header() {
           {/* Logo - Kiri */}
           <div className="flex-shrink-0">
             <Link href="/" className="flex items-center">
-              <div className="relative w-40 h-16">
+              <div className="relative w-32 sm:w-40 h-12 sm:h-16">
                 <Image
                   src="/kulla_logo.png"
                   alt="KULLA Logo"
@@ -181,7 +181,10 @@ export function Header() {
 
             {/* Mobile Search Icon */}
             <button
-              onClick={() => setIsSearchOpen(!isSearchOpen)}
+              onClick={() => {
+                setIsSearchOpen(!isSearchOpen);
+                if (mobileMenuOpen) setMobileMenuOpen(false);
+              }}
               className="md:hidden p-2 text-black hover:text-gray-600 transition-colors duration-200"
               aria-label="Cari produk"
             >
@@ -205,7 +208,10 @@ export function Header() {
             {/* Mobile Toggle */}
             <button
               className="lg:hidden p-2 text-black hover:text-gray-600 transition-colors"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onClick={() => {
+                setMobileMenuOpen(!mobileMenuOpen);
+                if (isSearchOpen) setIsSearchOpen(false);
+              }}
               aria-label="Toggle menu"
             >
               {mobileMenuOpen
@@ -357,41 +363,82 @@ export function Header() {
       </div>
       {/* Search Results Panel (Adidas Dropdown Style) */}
       <div 
-        className={`absolute top-full left-0 w-full bg-white shadow-2xl transition-all duration-300 border-b border-gray-200 overflow-hidden ${
-          isSearchOpen && searchQuery.trim() ? 'max-h-[80vh] opacity-100' : 'max-h-0 opacity-0 pointer-events-none'
-        }`}
+        className={`absolute top-full left-0 w-full bg-white shadow-2xl transition-all duration-300 border-b border-gray-200 overflow-y-auto ${
+          isSearchOpen ? 'max-h-[90vh] opacity-100' : 'max-h-0 opacity-0 pointer-events-none'
+        } ${!searchQuery.trim() ? 'md:max-h-0 md:opacity-0 md:pointer-events-none' : ''}`}
       >
-        <div className="max-w-7xl mx-auto px-6 py-10">
-          <div className="grid grid-cols-12 gap-10">
-            {/* Left side: Saran */}
-            <div className="col-span-4 border-r border-gray-100 pr-10">
-              <h3 className="font-bold text-lg text-black uppercase tracking-wider mb-6">Saran</h3>
-              <div className="flex flex-col gap-4">
-                <Link 
-                  href={`/catalog?q=${searchQuery}`}
-                  onClick={() => setIsSearchOpen(false)}
-                  className="text-sm font-bold text-black hover:underline underline-offset-4 decoration-2"
+        <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-10">
+          {/* Mobile Search Input - Only visible on mobile and when search is open */}
+          <div className="md:hidden mb-8">
+            <form onSubmit={handleSearch} className="relative flex items-center">
+              <input 
+                type="text" 
+                placeholder="Cari produk..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-[#ECEFF1] rounded-sm py-3 pl-12 pr-4 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-black transition-all"
+                autoFocus={isSearchOpen}
+              />
+              <Search size={20} className="absolute left-4 text-black" strokeWidth={1.5} />
+              {searchQuery && (
+                <button 
+                  type="button" 
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-4"
                 >
-                  Lihat semua "{searchQuery}"
-                </Link>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {['Snack', 'Fashion', 'Jewellery', 'Souvenir'].filter(tag => tag.toLowerCase().includes(searchQuery.toLowerCase())).map(tag => (
-                    <button
-                      key={tag}
-                      onClick={() => { setSearchQuery(tag); router.push(`/catalog?category=${tag.toLowerCase()}`); setIsSearchOpen(false); }}
-                      className="px-4 py-1.5 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-600 rounded-sm transition-all border border-gray-100"
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
+                  <X size={20} className="text-gray-500" />
+                </button>
+              )}
+            </form>
+          </div>
+
+          {!searchQuery.trim() ? (
+            <div className="md:hidden">
+              <h3 className="font-bold text-xs text-gray-400 uppercase tracking-[0.2em] mb-4">Kategori Populer</h3>
+              <div className="grid grid-cols-2 gap-3">
+                {['Snack', 'Fashion', 'Jewellery', 'Souvenir'].map(cat => (
+                  <button
+                    key={cat}
+                    onClick={() => { setSearchQuery(cat); router.push(`/catalog?category=${cat.toLowerCase()}`); setIsSearchOpen(false); }}
+                    className="flex items-center justify-between p-4 bg-gray-50 rounded-sm text-sm font-bold text-black border border-gray-100 active:bg-gray-100"
+                  >
+                    {cat}
+                    <ChevronDown size={16} className="-rotate-90 text-gray-400" />
+                  </button>
+                ))}
               </div>
             </div>
+          ) : (
+            <div className="flex flex-col md:grid md:grid-cols-12 gap-10">
+              {/* Left side: Saran */}
+              <div className="md:col-span-4 md:border-r md:border-gray-100 md:pr-10">
+                <h3 className="font-bold text-lg text-black uppercase tracking-wider mb-6">Saran</h3>
+                <div className="flex flex-col gap-4">
+                  <Link 
+                    href={`/catalog?q=${searchQuery}`}
+                    onClick={() => setIsSearchOpen(false)}
+                    className="text-sm font-bold text-black hover:underline underline-offset-4 decoration-2"
+                  >
+                    Lihat semua "{searchQuery}"
+                  </Link>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {['Snack', 'Fashion', 'Jewellery', 'Souvenir'].filter(tag => tag.toLowerCase().includes(searchQuery.toLowerCase())).map(tag => (
+                      <button
+                        key={tag}
+                        onClick={() => { setSearchQuery(tag); router.push(`/catalog?category=${tag.toLowerCase()}`); setIsSearchOpen(false); }}
+                        className="px-4 py-1.5 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-600 rounded-sm transition-all border border-gray-100"
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
 
-            {/* Right side: Produk */}
-            <div className="col-span-8">
-              <h3 className="font-bold text-lg text-black uppercase tracking-wider mb-6">Produk</h3>
-              <div className="grid grid-cols-2 gap-x-8 gap-y-6">
+              {/* Right side: Produk */}
+              <div className="md:col-span-8">
+                <h3 className="font-bold text-lg text-black uppercase tracking-wider mb-6">Produk</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
                 {allProducts
                   .filter(p => 
                     p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -434,8 +481,9 @@ export function Header() {
               </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
-    </header>
+    </div>
+  </header>
   )
 }

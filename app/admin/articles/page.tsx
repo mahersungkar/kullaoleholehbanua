@@ -20,10 +20,11 @@ export default function AdminArticlesPage() {
 
   const [formData, setFormData] = useState({
     title: '',
+    slug: '',
     excerpt: '',
     content: '',
     image: '',
-    author: 'Kulla Admin',
+    author: '',
     date: new Date().toISOString().split('T')[0]
   })
 
@@ -47,6 +48,7 @@ export default function AdminArticlesPage() {
     setEditId(article.id)
     setFormData({
       title: article.title,
+      slug: article.slug || '',
       excerpt: article.excerpt,
       content: article.content,
       image: article.image,
@@ -60,10 +62,11 @@ export default function AdminArticlesPage() {
     setEditId(null)
     setFormData({
       title: '',
+      slug: '',
       excerpt: '',
       content: '',
       image: '',
-      author: 'Kulla Admin',
+      author: '',
       date: new Date().toISOString().split('T')[0]
     })
   }
@@ -76,13 +79,13 @@ export default function AdminArticlesPage() {
       const filePath = `articles/${fileName}`
 
       const { error: uploadError } = await supabase.storage
-        .from('products')
+        .from('articles')
         .upload(filePath, file)
 
       if (uploadError) throw uploadError
 
       const { data: { publicUrl } } = supabase.storage
-        .from('products')
+        .from('articles')
         .getPublicUrl(filePath)
 
       setFormData({ ...formData, image: publicUrl })
@@ -129,12 +132,19 @@ export default function AdminArticlesPage() {
     try {
       const payload = {
         id: editId,
-        ...formData
+        ...formData,
+        slug: formData.slug || formData.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, '')
+      }
+
+      const { data: { session } } = await supabase.auth.getSession()
+      const headers: HeadersInit = { 
+        'Content-Type': 'application/json',
+        ...(session ? { 'Authorization': `Bearer ${session.access_token}` } : {})
       }
 
       const res = await fetch('/api/articles', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload)
       })
 
@@ -172,8 +182,12 @@ export default function AdminArticlesPage() {
     if (!result.isConfirmed) return
 
     try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const headers: HeadersInit = session ? { 'Authorization': `Bearer ${session.access_token}` } : {}
+
       const res = await fetch(`/api/articles?id=${id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers
       })
       if (!res.ok) throw new Error('Gagal menghapus data')
       
@@ -261,27 +275,44 @@ export default function AdminArticlesPage() {
               )}
             </div>
 
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-2">Judul Artikel *</label>
-              <input 
-                type="text" 
-                required
-                value={formData.title}
-                onChange={e => setFormData({...formData, title: e.target.value})}
-                placeholder="Contoh: Mengenal Sejarah Kain Sasirangan..." 
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none" 
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Judul Artikel *</label>
+                <input 
+                  type="text" 
+                  required
+                  value={formData.title}
+                  onChange={e => {
+                    const title = e.target.value;
+                    const slug = title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, '');
+                    setFormData({...formData, title, slug});
+                  }}
+                  placeholder="Contoh: Mengenal Sejarah Kain Sasirangan..." 
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none" 
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Slug (URL) *</label>
+                <input 
+                  type="text" 
+                  required
+                  value={formData.slug}
+                  onChange={e => setFormData({...formData, slug: e.target.value})}
+                  placeholder="mengenal-sejarah-sasirangan" 
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none font-mono text-sm" 
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">Penulis *</label>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Penulis (Opsional)</label>
                 <input 
                   type="text" 
-                  required
                   value={formData.author}
                   onChange={e => setFormData({...formData, author: e.target.value})}
                   className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none" 
+                  placeholder="Nama penulis..."
                 />
               </div>
               <div>

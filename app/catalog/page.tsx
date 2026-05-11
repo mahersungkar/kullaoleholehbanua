@@ -4,6 +4,36 @@ import { ProductCard } from '@/components/product-card'
 import { getProducts, getAllCategories, type Product } from '@/lib/products'
 import Link from 'next/link'
 import { ChevronRight, Search } from 'lucide-react'
+import { Metadata } from 'next'
+
+export async function generateMetadata({ searchParams }: CatalogPageProps): Promise<Metadata> {
+  const params = await searchParams
+  const categoryFilter = params.category
+  const searchQuery = params.q
+  
+  let title = 'Katalog Produk Premium Kalimantan | KULLA'
+  let description = 'Jelajahi koleksi lengkap oleh-oleh khas Kalimantan. Mulai dari snack, fashion sasirangan, perhiasan martapura hingga souvenir unik.'
+
+  if (categoryFilter) {
+    const categoryTitle = TITLE_MAP[categoryFilter.toLowerCase()] || categoryFilter
+    title = `${categoryTitle} | Katalog KULLA`
+    description = `Beli koleksi ${categoryTitle} terbaik dari Kalimantan. Produk autentik, kualitas premium, dan harga terpercaya.`
+  }
+
+  if (searchQuery) {
+    title = `Hasil Pencarian untuk "${searchQuery}" | KULLA`
+  }
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+    }
+  }
+}
 
 // Filter logic moved inside or simplified
 function getFilteredProducts(products: Product[], categorySlug?: string, searchQuery?: string, sortBy?: string) {
@@ -40,7 +70,7 @@ function getFilteredProducts(products: Product[], categorySlug?: string, searchQ
   } else if (sortBy === 'price-desc') {
     filtered.sort((a, b) => (b.promo_price || b.price) - (a.promo_price || a.price))
   } else if (sortBy === 'latest') {
-    // Di dummy data id prod-8 > prod-1, jadi kita balik
+    // Urutkan berdasarkan ID (terbaru muncul pertama)
     filtered.sort((a, b) => b.id.localeCompare(a.id))
   }
 

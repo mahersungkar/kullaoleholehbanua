@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { User, Lock, Mail, Shield, Save, Loader2, ArrowLeft, Camera } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -8,24 +8,72 @@ import Swal from 'sweetalert2'
 import { supabase } from '@/lib/supabase'
 
 export default function AdminProfilePage() {
+  const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [formData, setFormData] = useState({
-    name: 'Admin Pusat',
-    email: 'admin@kulla.banua',
+    name: '',
+    email: '',
     currentPassword: '',
     newPassword: '',
     confirmPassword: ''
   })
+  const [user, setUser] = useState<any>(null)
+
+  useEffect(() => {
+    async function loadProfile() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (user) {
+        setUser(user)
+        // Fetch from admin_profiles
+        const { data: profile } = await supabase
+          .from('admin_profiles')
+          .select('*')
+          .eq('user_id', user.id)
+          .single()
+
+        setFormData(prev => ({
+          ...prev,
+          name: profile?.name || user.user_metadata?.full_name || 'Admin Pusat',
+          email: user.email || ''
+        }))
+      }
+      setIsLoading(false)
+    }
+    loadProfile()
+  }, [])
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSaving(true)
     
-    // Simulasi update profil
-    setTimeout(() => {
+    try {
+      // 1. Update Auth User (Email)
+      if (formData.email !== user?.email) {
+        const { error: authError } = await supabase.auth.updateUser({
+          email: formData.email
+        })
+        if (authError) throw authError
+        toast.info('Email baru sedang diverifikasi. Silakan cek inbox email baru Anda.')
+      }
+
+      // 2. Update metadata & admin_profiles table
+      const { error: profileError } = await supabase
+        .from('admin_profiles')
+        .upsert({
+          user_id: user.id,
+          name: formData.name,
+          email: formData.email,
+          updated_at: new Date().toISOString()
+        })
+
+      if (profileError) throw profileError
+
       toast.success('Profil berhasil diperbarui')
+    } catch (error: any) {
+      toast.error('Gagal memperbarui profil: ' + error.message)
+    } finally {
       setIsSaving(false)
-    }, 1500)
+    }
   }
 
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -76,6 +124,15 @@ export default function AdminProfilePage() {
     setIsSaving(false)
   }
 
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-64 text-gray-500">
+        <Loader2 size={40} className="animate-spin mb-4 text-kulla-emerald-600" />
+        <p className="font-medium">Memuat profil administrator...</p>
+      </div>
+    )
+  }
+
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-20">
       {/* Header Halaman */}
@@ -111,7 +168,7 @@ export default function AdminProfilePage() {
                 </button>
               </div>
 
-              <h2 className="mt-6 font-display font-black text-2xl text-gray-900">Admin Pusat</h2>
+              <h2 className="mt-6 font-display font-black text-2xl text-gray-900">{formData.name || 'Admin Pusat'}</h2>
               <p className="text-sm font-black text-kulla-gold-600 uppercase tracking-widest mb-6">Super Admin</p>
               
               <div className="pt-6 border-t border-gray-100 flex flex-col gap-3">

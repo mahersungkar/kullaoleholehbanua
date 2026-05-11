@@ -63,6 +63,30 @@ export default async function ProductDetailPage({ params }: PageProps) {
   return (
     <main className="min-h-screen bg-kulla-cream pt-[72px]">
       <Header />
+      {/* Structured Data for SEO */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Product",
+            "name": product.name,
+            "image": product.image,
+            "description": product.description,
+            "brand": {
+              "@type": "Brand",
+              "name": "KULLA"
+            },
+            "offers": {
+              "@type": "Offer",
+              "url": `https://kulla.vercel.app/product/${product.id}`,
+              "priceCurrency": "IDR",
+              "price": product.promo_price || product.price,
+              "availability": "https://schema.org/InStock"
+            }
+          })
+        }}
+      />
       <ProductDetailView product={product} relatedProducts={relatedProducts} />
       <Footer />
     </main>

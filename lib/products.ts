@@ -1,4 +1,3 @@
-import { DUMMY_PRODUCTS, DUMMY_CATEGORIES } from './dummy-data'
 
 export interface Product {
   id: string
@@ -25,21 +24,25 @@ export interface Category {
 }
 
 /**
- * FETCH ALL PRODUCTS (DUMMY)
+ * FETCH ALL PRODUCTS
  */
 export async function getProducts(): Promise<Product[]> {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const isClient = typeof window !== 'undefined';
+    const baseUrl = isClient ? '' : (
+      process.env.NEXT_PUBLIC_SITE_URL || 
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
+    );
     const res = await fetch(`${baseUrl}/api/products`, { cache: 'no-store' });
-    if (!res.ok) throw new Error();
+    if (!res.ok) return [];
     return await res.json();
   } catch (error) {
-    return DUMMY_PRODUCTS;
+    return [];
   }
 }
 
 /**
- * FETCH PRODUCTS BY CATEGORY (DUMMY)
+ * FETCH PRODUCTS BY CATEGORY
  */
 export async function getProductsByCategory(categoryName: string): Promise<Product[]> {
   const products = await getProducts();
@@ -52,16 +55,20 @@ export async function getProductById(id: string): Promise<Product | null> {
 }
 
 /**
- * FETCH ALL CATEGORIES (DUMMY)
+ * FETCH ALL CATEGORIES
  */
 export async function getAllCategories(): Promise<Category[]> {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const isClient = typeof window !== 'undefined';
+    const baseUrl = isClient ? '' : (
+      process.env.NEXT_PUBLIC_SITE_URL || 
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
+    );
     const res = await fetch(`${baseUrl}/api/categories`, { cache: 'no-store' });
-    if (!res.ok) throw new Error();
+    if (!res.ok) return [];
     return await res.json();
   } catch (error) {
-    return DUMMY_CATEGORIES;
+    return [];
   }
 }
 

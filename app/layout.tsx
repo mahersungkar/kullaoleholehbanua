@@ -17,25 +17,52 @@ const montserrat = Montserrat({
 })
 
 export const metadata: Metadata = {
-  title: 'KULLA oleh-oleh banua | Premium Marketplace',
-  description: 'Premium marketplace untuk oleh-oleh khas Kalimantan. Temukan berlian, amplang, kopi, dan kerajinan autentik.',
+  title: {
+    default: 'KULLA oleh-oleh banua | Premium Marketplace Kalimantan',
+    template: '%s | KULLA oleh-oleh banua'
+  },
+  description: 'Premium marketplace untuk oleh-oleh khas Kalimantan. Temukan berlian Martapura, amplang, kain sasirangan, dan kerajinan autentik Banua.',
+  keywords: ['oleh-oleh kalimantan', 'berlian martapura', 'amplang kalimantan', 'kain sasirangan', 'kerajinan kalimantan', 'kulla', 'banua'],
+  authors: [{ name: 'Kulla Team' }],
+  creator: 'Kulla Team',
+  publisher: 'Kulla',
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'id_ID',
+    url: 'https://kulla.vercel.app',
+    siteName: 'KULLA',
+    title: 'KULLA oleh-oleh banua | Premium Marketplace',
+    description: 'Bawa pulang keajaiban Kalimantan dalam setiap mahakarya. Belanja oleh-oleh premium & autentik.',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'KULLA Premium Marketplace',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'KULLA oleh-oleh banua | Premium Marketplace',
+    description: 'Bawa pulang keajaiban Kalimantan dalam setiap mahakarya. Belanja oleh-oleh premium & autentik.',
+    images: ['/og-image.png'],
+  },
   icons: {
     icon: [
       {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
+        url: '/kulla_logo.png',
+        href: '/kulla_logo.png',
       },
     ],
-    apple: '/apple-icon.png',
+    apple: '/kulla_logo.png',
   },
+  metadataBase: new URL('https://kulla.vercel.app'),
 }
 
 export default function RootLayout({
@@ -44,8 +71,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="id" className="scroll-smooth" data-scroll-behavior="smooth" suppressHydrationWarning>
-      <body className={`${montserrat.variable} ${cormorant.variable} font-sans antialiased bg-[var(--background)] text-[var(--foreground)] min-h-screen selection:bg-[var(--primary)] selection:text-white`}>
+    <html lang="id" className="scroll-smooth" suppressHydrationWarning>
+      <body className={`${montserrat.className} ${cormorant.variable} font-sans antialiased bg-white text-gray-900 min-h-screen selection:bg-kulla-emerald-600 selection:text-white`}>
         <CartProvider>
           {children}
           <FloatingWhatsApp />

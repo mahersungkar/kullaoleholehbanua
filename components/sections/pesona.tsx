@@ -24,10 +24,10 @@ export function PesonaSection({ content }: { content?: PesonaContent }) {
       'Kualitas Premium Terjamin',
     ],
     images: [
-      "https://images.unsplash.com/photo-1582738411706-bfc8e691d1c2?auto=format&fit=crop&q=80&w=800", // Sasirangan/Fabric vibe
-      "https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?auto=format&fit=crop&q=80&w=800", // Premium bag/fashion
-      "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&q=80&w=800", // Snacks/Food vibe
-      "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&q=80&w=800"  // Diamond/Jewelry
+      "https://images.unsplash.com/photo-1582738411706-bfc8e691d1c2?auto=format&fit=crop&q=80&w=800", // Kain Sasirangan / Artisan
+      "https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&q=80&w=800", // Kerajinan Anyaman / Craft
+      "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&q=80&w=800", // Camilan / Snack Khas
+      "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&q=80&w=800"  // Perhiasan / Permata Martapura
     ]
   }
 
@@ -37,24 +37,32 @@ export function PesonaSection({ content }: { content?: PesonaContent }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
           {/* Images Grid */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            {data.images.map((img: string, i: number) => (
-              <div
-                key={i}
-                className={`relative overflow-hidden rounded-xl shadow-md ${
-                  i === 0 ? 'row-span-2 aspect-[3/4]' : 'aspect-square'
-                }`}
-              >
-                <Image
-                  src={img}
-                  alt={`Pesona Image ${i + 1}`}
-                  fill
-                  className="object-cover hover:scale-105 transition-transform duration-500"
-                  sizes="(max-width: 640px) 45vw, 25vw"
-                />
-                {/* Gold border overlay */}
-                <div className="absolute inset-0 border border-kulla-gold-500/20 rounded-xl pointer-events-none" />
-              </div>
-            ))}
+            {data.images.map((img: string, i: number) => {
+              return (
+                <div
+                  key={i}
+                  className={`relative overflow-hidden rounded-xl shadow-md ${
+                    i === 0 ? 'row-span-2 aspect-[3/4]' : 'aspect-square'
+                  } bg-kulla-emerald-900/5`}
+                >
+                  {img ? (
+                    <Image
+                      src={img}
+                      alt={`Pesona Image ${i + 1}`}
+                      fill
+                      className="object-cover hover:scale-105 transition-transform duration-500"
+                      sizes="(max-width: 640px) 45vw, 25vw"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="text-kulla-emerald-900/20 text-xs font-bold uppercase tracking-widest">Gambar Kosong</span>
+                    </div>
+                  )}
+                  {/* Gold border overlay */}
+                  <div className="absolute inset-0 border border-kulla-gold-500/20 rounded-xl pointer-events-none" />
+                </div>
+              )
+            })}
           </div>
 
           {/* Text Content */}

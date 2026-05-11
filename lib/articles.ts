@@ -1,8 +1,8 @@
-import { DUMMY_ARTICLES } from './dummy-data'
 
 export interface Article {
   id: string
   title: string
+  slug: string
   excerpt: string
   content: string
   image: string
@@ -12,12 +12,18 @@ export interface Article {
 
 export async function getArticles(): Promise<Article[]> {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const isClient = typeof window !== 'undefined';
+    const baseUrl = isClient ? '' : (
+      process.env.NEXT_PUBLIC_SITE_URL || 
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
+    );
+    
     const res = await fetch(`${baseUrl}/api/articles`, { cache: 'no-store' });
-    if (!res.ok) throw new Error();
-    return await res.json();
+    if (!res.ok) return [];
+    const dbArticles = await res.json();
+    return dbArticles;
   } catch (error) {
-    return DUMMY_ARTICLES;
+    return [];
   }
 }
 
