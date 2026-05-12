@@ -72,11 +72,20 @@ ext.config.mjs remotePatterns.
 - **Context:** User requested logo to be used as favicon to appear in Google search results.
 - **Insight:** Boilerplates often include generic pple-icon.png and avicon.ico which act as placeholders. Google Search prefers a 1:1 square icon (multiple of 48px). Using a rectangular logo as a favicon results in poor visibility.
 - **Actionable Rule:** Always purge placeholder icons from public/ and pp/ metadata. If only a rectangular logo is available, advise the user to provide a square " mark\ for optimal search engine display. For Next.js App Router, defining icons in layout.tsx metadata is the standard way to ensure correct <link> tags are generated.
+- **Insight:** Boilerplates often include generic  pple-icon.png and avicon.ico which act as placeholders. Google Search prefers a 1:1 square icon (multiple of 48px). Using a rectangular logo as a favicon results in poor visibility.
+- **Actionable Rule:** Always purge placeholder icons from public/ and  pp/ metadata. If only a rectangular logo is available, advise the user to provide a square " mark\ for optimal search engine display. For Next.js App Router, defining icons in layout.tsx metadata is the standard way to ensure correct <link> tags are generated.
 
 ### [2026-05-10] Lesson: Middleware vs LocalStorage Auth
 - **Context:** Middleware failed to allow access to admin even after successful login.
 - **Insight:** Next.js Middleware (Edge/Server) CANNOT read LocalStorage. If the Supabase client is not using cookies (default behavior of supabase-js), middleware-based auth redirects will fail even if the user is logged in on the client.
 - **Actionable Rule:** Never implement mandatory server-side redirects in Middleware unless the authentication system is explicitly configured to use Cookies (e.g., using @supabase/ssr). For LocalStorage-only setups, rely on client-side AuthGuard components for UI protection.
+
+### [2026-05-11] Lesson: Vercel Data Sync & Visual Hardening
+- **Context:** Resolving deployment inconsistencies and "empty state" aesthetic issues.
+- **Automatic Base URL Detection**: Di Next.js 15, penentuan `baseUrl` untuk fetching server-side harus mendukung `process.env.VERCEL_URL` secara eksplisit agar sinkronisasi data API tetap jalan saat proses build atau SSR di cloud environment tanpa manual setting.
+- **Premium Fallback Strategy**: Jangan pernah membiarkan komponen strategis (Hero/Pesona/Curated) kosong atau menggunakan gambar dummy generik (sepatu/es krim) jika data DB belum siap. Gunakan visual berkualitas tinggi yang relevan dengan niche (Banua Theme) sebagai fallback di level kode untuk menjaga "WOW Factor" sejak detik pertama deploy.
+- **Environment Refresh**: Ingatkan user bahwa penambahan Environment Variables di Vercel selalu membutuhkan "Redeploy" manual agar variabel tersebut ter-inject ke dalam proses build aplikasi.
+
 ### [2026-05-11] Lesson: Lockfile Conflicts & Layout Resilience
 - **Context:** Resolving fatal client-side crashes and slow API performance in a multi-lockfile environment.
 - **Insight:** Next.js can misidentify the workspace root if a `package-lock.json` exists in a parent directory (e.g., the User folder). This leads to `TypeError: Cannot read properties of undefined (reading 'call')` and extreme API latency. Furthermore, font-loading variables in `layout.tsx` can be `undefined` during hydration if the build context is unstable.
