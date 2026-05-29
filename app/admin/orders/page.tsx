@@ -48,6 +48,29 @@ export default function AdminOrdersPage() {
     }
   }
 
+  const handleStatusChange = async (orderId: string, newStatus: string) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+        ...(session ? { 'Authorization': `Bearer ${session.access_token}` } : {})
+      }
+
+      const res = await fetch('/api/orders', {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ id: orderId, status: newStatus })
+      })
+
+      if (!res.ok) throw new Error()
+      
+      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o))
+      toast.success('Status pesanan berhasil diperbarui!')
+    } catch {
+      toast.error('Gagal memperbarui status pesanan')
+    }
+  }
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -104,9 +127,23 @@ export default function AdminOrdersPage() {
                     <p className="text-lg font-black text-kulla-emerald-900">
                       Rp {order.total.toLocaleString('id-ID')}
                     </p>
-                    <span className="px-3 py-1 bg-kulla-gold-500/10 text-kulla-gold-600 rounded-full text-[10px] font-black uppercase tracking-widest border border-kulla-gold-500/20">
-                      {order.status}
-                    </span>
+                    <div className="relative">
+                      <select 
+                        value={order.status}
+                        onChange={(e) => handleStatusChange(order.id, e.target.value)}
+                        className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border cursor-pointer focus:outline-none transition-all shadow-sm ${
+                          order.status === 'pending' ? 'bg-amber-50 text-amber-600 border-amber-200 hover:bg-amber-100/50' :
+                          order.status === 'processing' ? 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100/50' :
+                          order.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-200 hover:bg-emerald-100/50' :
+                          'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100/50'
+                        }`}
+                      >
+                        <option value="pending" className="text-black bg-white font-bold">PENDING</option>
+                        <option value="processing" className="text-black bg-white font-bold">DIPROSES</option>
+                        <option value="completed" className="text-black bg-white font-bold">SELESAI</option>
+                        <option value="cancelled" className="text-black bg-white font-bold">DIBATALKAN</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
                 
@@ -116,7 +153,7 @@ export default function AdminOrdersPage() {
                   <ul className="space-y-2">
                     {order.items.map((item, idx) => (
                       <li key={idx} className="flex justify-between items-center text-sm">
-                        <span className="text-gray-700 font-medium">{item.name} <span className="text-gray-400">x{item.quantity}</span></span>
+                        <span className="text-gray-700 font-medium">{item.product_name || item.name} <span className="text-gray-400">x{item.quantity}</span></span>
                         <span className="text-gray-900 font-bold">Rp {(item.price * item.quantity).toLocaleString('id-ID')}</span>
                       </li>
                     ))}

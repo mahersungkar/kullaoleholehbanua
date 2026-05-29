@@ -89,4 +89,55 @@ ext.config.mjs remotePatterns.
 ### [2026-05-11] Lesson: Lockfile Conflicts & Layout Resilience
 - **Context:** Resolving fatal client-side crashes and slow API performance in a multi-lockfile environment.
 - **Insight:** Next.js can misidentify the workspace root if a `package-lock.json` exists in a parent directory (e.g., the User folder). This leads to `TypeError: Cannot read properties of undefined (reading 'call')` and extreme API latency. Furthermore, font-loading variables in `layout.tsx` can be `undefined` during hydration if the build context is unstable.
-- **Actionable Rule:** Always verify that no rogue `package-lock.json` exists in parent directories. Implement defensive coding in `RootLayout` by using optional chaining (`?.`) and empty string fallbacks for font variables to prevent total application crashes during hydration or HMR.
+
+### [2026-05-14] Lesson: Protected Entity Management & Tree Structuring
+- **Context:** Implementing category & sub-category CRUD while protecting mandatory business categories.
+- **Insight:** Business-critical data (e.g., standard categories like "Fashion") must be protected at both UI and API levels. Using an `is_fixed` flag in the database allows the UI to disable destructive actions (Delete/Edit) while the API provides the final line of defense by rejecting requests for protected IDs. For hierarchical data (Sub-categories), converting flat database arrays into a nested "Tree" structure using `useMemo` is essential for clean, recursive rendering in the UI.
+- **Actionable Rule:** Always implement "Double-Lock" protection for mandatory entities: (1) UI-level disabling of action buttons and (2) API-level validation of the `is_fixed` flag. For nested lists, use recursive components (like `CategoryRow`) to handle arbitrary depth without code duplication.
+
+### [2026-05-14] Lesson: Conditional Form Fields & External Media Links
+- **Context:** Adding "Promo Toggle" and "Video Toggle" to the product management form.
+- **Insight:** User interfaces for data entry should be progressive. Hiding advanced fields (like `promo_price` or `video_url`) behind a checkbox reduces cognitive load and prevents accidental data entry. For external media like YouTube, providing a clear "Watch Video" section in the frontend with a brand-consistent icon (e.g., YouTube Red) improves trust and engagement without the performance overhead of embedding an iframe by default.
+- **Actionable Rule:** Use Boolean state toggles (e.g., `hasVideo`) to conditionally render form fields. Ensure backend validation (Zod) allows these fields to be `null` if the toggle is off. In the frontend, use `whitespace-pre-line` for detail fields to preserve line breaks entered in textareas.
+
+### [2026-05-14] Lesson: Search Engine Dominance & Domain Targeting
+- **Context:** Optimizing for #1 Google rank for specific regional keywords ("Berlian Martapura").
+- **Insight:** Technical SEO setup (Sitemap, Metadata, JSON-LD) is the foundation, but "Domain Mutuality" is critical. Updating the `metadataBase` and `sitemap.ts` to reflect the actual production domain (`kullaoleholehbanua.com`) instead of development URLs ensures Google indexes the correct canonical version. Furthermore, embedding targeted keywords directly into the `Metadata` interface's `title.default` and `keywords` array is the fastest way to signal relevance to crawlers.
+- **Actionable Rule:** Always sync `metadataBase` in `layout.tsx` and `baseUrl` in `sitemap.ts` with the client's final production domain. Use high-intent regional keywords in the primary title tag to capture niche search volume.
+
+### [2026-05-16] Lesson: Visual Sub-Category Navigation (Adidas Pattern)
+- **Context:** Implementing hierarchical navigation for snack categories (e.g., Amplang).
+- **Insight:** Text-based chips or breadcrumbs are functional but lack the "premium" feel required for a high-end marketplace. Adopting the "Adidas Pattern"—horizontal scrollable cards with high-quality category-specific imagery—bridges the gap between navigation and product discovery. Using AI to generate custom, niche-specific brand assets (like "Premium Amplang Photo") ensures the design feels bespoke and high-value even before the user uploads their own data.
+- **Actionable Rule:** For category-heavy catalogs, always prioritize a "Visual Showcase" above the product grid. Use `grayscale` transitions and subtle `framer-motion` entries to create a "living" interface. Ensure the component supports "State Mutuality" where clicking a sub-category maintains the context of the parent category while filtering specific results.
+
+### [2026-05-16] Lesson: Strict Dependency Verification
+- **Context:** Encountered "Module not found" error for `framer-motion` after introducing it in a new component.
+- **Insight:** Senior developers must never assume a library is present just because it's standard. Always verify `package.json` before importing new external packages.
+- **Actionable Rule:** Before adding code that depends on a new library, check `package.json`. If missing, install it immediately or provide clear instructions/automated installation scripts to prevent build breaks for the "Bos".
+
+### [2026-05-17] Lesson: Instantly Rendered Client-Side Navigation
+- **Context:** Fix visual delay and layout shift in the main header navigation menu on page load or relog.
+- **Insight:** Relying strictly on client-side asynchronous fetches (`useEffect`) to populate primary layout states (like Navbar links) causes a jarring delay and layout shift (CLS) for users on initial load or reload. By pre-populating client-side `useState` with hardcoded static defaults that mirror the actual database schema, the navigation bar renders 100% instantly during Server-Side Rendering (SSR) and client-side hydration. Subsequent database updates from the `useEffect` sync changes seamlessly in the background without layout jumps.
+- **Actionable Rule:** For crucial above-the-fold components (like Header/Navbar), always initialize `useState` with static defaults/skeletons instead of empty arrays (`[]`). This ensures a 0ms loading sensation and supreme UX.
+
+### [2026-05-17] Lesson: Next.js Cache Collisions & Deprecated APIs
+- **Context:** Resolving `ENOENT: no such file or directory, open 'routes-manifest.json'` and `source.unsplash.com` upstream errors.
+- **Insight:** 
+  1. Next.js can experience cache collisions in the `.next` directory when switching between production build (`next build`) and hot-reload dev server (`next dev`). This causes Webpack chunk mismatches (e.g., `Cannot find module './331.js'`) and missing routing manifests. The absolute cure is running a clean sweep of the `.next` cache directory.
+  2. The `source.unsplash.com` API has been officially deprecated and returns sporadic 503 errors, causing Next.js image optimization streams to crash.
+- **Actionable Rule:** Always clear `.next` cache (`Remove-Item -Recurse -Force .next` on Windows / `rm -rf .next` on Unix) if Webpack chunk errors surface in dev mode. Never use the deprecated `source.unsplash.com` domain for fallbacks; transition entirely to direct, stable `images.unsplash.com` source paths.
+
+### [2026-05-17] Lesson: Context-Rich Admin Order Management
+- **Context:** Implementing dynamic order status updates (pending, processing, completed, cancelled) in both dashboard overview and detail log management screens.
+- **Insight:** Admins require frictionless control. Forcing them to navigate to a separate detail page just to change a simple state (like order status) introduces unnecessary page loads. By converting static state badges into visually premium, colored interactive dropdown select elements that trigger asynchronous backend PATCH API calls with instant local state updates and elegant feedback toasts, we achieve maximum user productivity. Furthermore, implementing this in both the "Dashboard Overview" and the "Orders" page provides supreme context mutuality.
+- **Actionable Rule:** Upgrade static status badges in admin panels to interactive, color-coded custom dropdown triggers. Back this up with immediate optimistic state updates and toast confirmations to keep the panel fast and fluid.
+
+### [2026-05-17] Lesson: Elegant Branded Non-Image Alternatives & Pill Chips
+- **Context:** Removing out-of-context placeholder images and transitioning the subcategory selection cards to a clean, image-free, horizontal scrollable text-pill selector.
+- **Insight:** While large category card grids with images look premium when high-quality assets are readily available, having massive card rows for both subcategories and products right on top of each other creates visual clutter and high cognitive load (especially on mobile devices). Transitioning these subcategory selectors to sleek, responsive, scrollable horizontal **pill chips/badges** (solid brand emerald `bg-kulla-emerald-800` for active, clean white with border for inactive) solves this gracefully. It takes up negligible vertical screen space, completely removes asset dependency, and keeps the focus 100% on the product catalog grid itself.
+- **Actionable Rule:** Use sleek, custom-designed horizontal scrollable text pills (`bg-kulla-emerald-800` active, border-gray inactive) for catalog filtering rows to keep the screen breathing, eliminate empty-image dependency, and offer a premium touch-friendly mobile experience.
+
+### [2026-05-17] Lesson: Streamlined Product-First Catalog Aesthetics
+- **Context:** Deleting the subcategory filter pills row entirely from the catalog listing page.
+- **Insight:** Sometimes, even the cleanest filtering controls (like sleek pill chips) introduce redundant cognitive load for the user. When users browse a parent category (like "Snack" or "Souvenir"), they want to see all products instantly without any intermediate filtering steps or visually distracting secondary headers. Removing the subcategory filtering row altogether dramatically improves the visual pacing of the store, allowing products to take center stage immediately under the main category banner.
+- **Actionable Rule:** Prioritize absolute visual clean-slate layouts when building product listings. If subcategory granularity is not strictly required by the user, eliminate secondary filtering rows to give the product grid 100% of the screen attention.

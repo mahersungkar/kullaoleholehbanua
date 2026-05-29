@@ -15,7 +15,10 @@ export async function generateMetadata({ searchParams }: CatalogPageProps): Prom
   let description = 'Jelajahi koleksi lengkap oleh-oleh khas Kalimantan. Mulai dari snack, fashion sasirangan, perhiasan martapura hingga souvenir unik.'
 
   if (categoryFilter) {
-    const categoryTitle = TITLE_MAP[categoryFilter.toLowerCase()] || categoryFilter
+    const allCategories = await getAllCategories()
+    const currentCategory = allCategories.find(c => c.slug.toLowerCase() === categoryFilter.toLowerCase())
+    const categoryTitle = currentCategory ? currentCategory.name : (TITLE_MAP[categoryFilter.toLowerCase()] || categoryFilter)
+    
     title = `${categoryTitle} | Katalog KULLA`
     description = `Beli koleksi ${categoryTitle} terbaik dari Kalimantan. Produk autentik, kualitas premium, dan harga terpercaya.`
   }
@@ -36,21 +39,40 @@ export async function generateMetadata({ searchParams }: CatalogPageProps): Prom
 }
 
 // Filter logic moved inside or simplified
-function getFilteredProducts(products: Product[], categorySlug?: string, searchQuery?: string, sortBy?: string) {
+function getFilteredProducts(products: Product[], allCategories: any[], categorySlug?: string, searchQuery?: string, sortBy?: string) {
   let filtered = [...products]
 
-  // Filter Kategori
+  // Filter Kategori (termasuk sub-kategori)
   if (categorySlug) {
-    const slugToCategory: Record<string, string> = {
-      'snack': 'Snack',
-      'fashion': 'Fashion', 
-      'jewellery': 'Jewellery',
-      'souvenir': 'Souvenir'
-    }
-    const targetCategory = slugToCategory[categorySlug.toLowerCase()]
+    const targetCategory = allCategories.find(c => c.slug.toLowerCase() === categorySlug.toLowerCase())
+    
     if (targetCategory) {
-      filtered = filtered.filter(p => p.category === targetCategory)
+      // Dapatkan ID kategori target dan semua sub-kategorinya
+      const categoryIds = [targetCategory.id]
+      
+      // Ambil sub-kategori level 1
+      const subCats = allCategories.filter(c => c.parent_id === targetCategory.id)
+      subCats.forEach(sc => {
+        categoryIds.push(sc.id)
+        // Jika ada sub-sub kategori (optional, tapi bagus buat masa depan)
+        const subSubCats = allCategories.filter(c => c.parent_id === sc.id)
+        subSubCats.forEach(ssc => categoryIds.push(ssc.id))
+      })
+
+      // Filter produk berdasarkan category_id yang cocok (atau nama kategori untuk fallback)
+      filtered = filtered.filter(p => {
+        // Coba cocokan dengan category_id jika ada
+        if (p.category_id && categoryIds.includes(p.category_id)) return true
+        
+        // Fallback: Cocokan dengan nama kategori
+        const categoryNames = categoryIds.map(id => {
+          const cat = allCategories.find(c => c.id === id)
+          return cat?.name.toLowerCase()
+        })
+        return categoryNames.includes(p.category.toLowerCase())
+      })
     } else {
+      // Fallback jika slug tidak ditemukan di database
       filtered = filtered.filter(p => p.category.toLowerCase().includes(categorySlug.toLowerCase()))
     }
   }
@@ -70,7 +92,6 @@ function getFilteredProducts(products: Product[], categorySlug?: string, searchQ
   } else if (sortBy === 'price-desc') {
     filtered.sort((a, b) => (b.promo_price || b.price) - (a.promo_price || a.price))
   } else if (sortBy === 'latest') {
-    // Urutkan berdasarkan ID (terbaru muncul pertama)
     filtered.sort((a, b) => b.id.localeCompare(a.id))
   }
 
@@ -97,8 +118,12 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const sortBy = params.sort || 'default'
   
   const allProducts = await getProducts()
-  const displayedProducts = getFilteredProducts(allProducts, categoryFilter, searchQuery, sortBy)
-  const pageTitle = categoryFilter ? (TITLE_MAP[categoryFilter] || `Kategori: ${categoryFilter}`) : 'Semua Katalog Produk'
+  const allCategories = await getAllCategories()
+  const displayedProducts = getFilteredProducts(allProducts, allCategories, categoryFilter, searchQuery, sortBy)
+  
+  // Find current category for title
+  const currentCategory = allCategories.find(c => c.slug === categoryFilter)
+  const pageTitle = currentCategory ? currentCategory.name : (categoryFilter ? (TITLE_MAP[categoryFilter] || `Kategori: ${categoryFilter}`) : 'Semua Katalog Produk')
 
   // Helper untuk build URL filter
   const getFilterUrl = (cat?: string, sort?: string) => {
@@ -117,7 +142,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
       <Header />
 
       {/* Page Header */}
-      <div className="bg-kulla-emerald-900 py-12 relative overflow-hidden">
+      <div className="bg-kulla-emerald-900 py-8 sm:py-12 relative overflow-hidden">
         {/* Background Pattern */}
         <div className="absolute inset-0 opacity-10 pointer-events-none"
           style={{
@@ -125,7 +150,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           }}
         />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10 text-center">
-          <div className="flex items-center justify-center gap-2 text-white/60 text-sm font-semibold mb-4">
+          <div className="flex items-center justify-center gap-2 text-white/60 text-xs sm:text-sm font-semibold mb-3 sm:mb-4">
             <Link href="/" className="hover:text-white transition">Beranda</Link>
             <ChevronRight size={14} />
             <Link href="/catalog" className="hover:text-white transition">Katalog</Link>
@@ -136,10 +161,10 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
               </>
             )}
           </div>
-          <h1 className="font-display font-black text-4xl sm:text-5xl text-kulla-gold-400 tracking-wide drop-shadow-md">
+          <h1 className="font-display font-black text-2xl sm:text-4xl md:text-5xl text-kulla-gold-400 tracking-wide drop-shadow-md">
             {pageTitle}
           </h1>
-          <div className="mx-auto mt-6 w-24 h-1 rounded-full bg-gradient-to-r from-transparent via-kulla-gold-500 to-transparent" />
+          <div className="mx-auto mt-4 sm:mt-6 w-20 sm:w-24 h-1 rounded-full bg-gradient-to-r from-transparent via-kulla-gold-500 to-transparent" />
         </div>
       </div>
 
@@ -158,10 +183,10 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                 type="text" 
                 name="q"
                 defaultValue={searchQuery || ''}
-                placeholder="Cari nama produk atau deskripsi..." 
-                className="w-full pl-14 pr-32 py-4 rounded-full border-2 border-kulla-emerald-800/15 focus:border-kulla-emerald-600 focus:outline-none focus:ring-4 focus:ring-kulla-emerald-800/10 text-gray-700 font-medium transition-all shadow-sm"
+                placeholder="Cari produk..." 
+                className="w-full pl-12 sm:pl-14 pr-20 sm:pr-32 py-3 sm:py-4 rounded-full border-2 border-kulla-emerald-800/15 focus:border-kulla-emerald-600 focus:outline-none focus:ring-4 focus:ring-kulla-emerald-800/10 text-gray-700 font-medium transition-all shadow-sm text-sm sm:text-base"
               />
-              <button type="submit" className="absolute right-2 top-2 bottom-2 bg-kulla-emerald-800 hover:bg-kulla-emerald-900 text-white px-8 rounded-full font-bold transition-all shadow-md hover:-translate-y-0.5">
+              <button type="submit" className="absolute right-2 top-2 bottom-2 bg-kulla-emerald-800 hover:bg-kulla-emerald-900 text-white px-4 sm:px-8 rounded-full font-bold transition-all shadow-md hover:-translate-y-0.5 text-sm sm:text-base">
                 Cari
               </button>
             </div>
@@ -173,42 +198,39 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           </form>
 
           {/* Filter Chips & Sort */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-2 w-full sm:w-auto">
-              <Link
-                href={`/catalog${searchQuery ? `?q=${searchQuery}` : ''}${sortBy !== 'default' ? `&sort=${sortBy}` : ''}`}
-                className={`flex-shrink-0 px-6 py-2.5 rounded-full text-sm font-bold transition-all ${
-                  !categoryFilter 
-                    ? 'bg-kulla-emerald-800 text-white shadow-md' 
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                Semua
-              </Link>
-              {[
-                { slug: 'snack', label: 'Snack' },
-                { slug: 'fashion', label: 'Fashion' },
-                { slug: 'jewellery', label: 'Jewellery' },
-                { slug: 'souvenir', label: 'Souvenir' },
-              ].map((cat) => (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 w-full overflow-hidden">
+            <div className="flex flex-col gap-3 w-full sm:w-auto min-w-0">
+              <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-1 w-full">
                 <Link
-                  key={cat.slug}
-                  href={`/catalog?category=${cat.slug}${searchQuery ? `&q=${searchQuery}` : ''}${sortBy !== 'default' ? `&sort=${sortBy}` : ''}`}
+                  href={`/catalog${searchQuery ? `?q=${searchQuery}` : ''}${sortBy !== 'default' ? `&sort=${sortBy}` : ''}`}
                   className={`flex-shrink-0 px-6 py-2.5 rounded-full text-sm font-bold transition-all ${
-                    categoryFilter === cat.slug 
+                    !categoryFilter 
                       ? 'bg-kulla-emerald-800 text-white shadow-md' 
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
                 >
-                  {cat.label}
+                  Semua
                 </Link>
-              ))}
+                {allCategories.filter(c => !c.parent_id).map((cat) => (
+                  <Link
+                    key={cat.id}
+                    href={`/catalog?category=${cat.slug}${searchQuery ? `&q=${searchQuery}` : ''}${sortBy !== 'default' ? `&sort=${sortBy}` : ''}`}
+                    className={`flex-shrink-0 px-6 py-2.5 rounded-full text-sm font-bold transition-all ${
+                      categoryFilter === cat.slug || allCategories.find(c => c.slug === categoryFilter)?.parent_id === cat.id
+                        ? 'bg-kulla-emerald-800 text-white shadow-md' 
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                  >
+                    {cat.name}
+                  </Link>
+                ))}
+              </div>
             </div>
 
             {/* Sort Dropdown */}
-            <div className="flex items-center gap-2 bg-gray-50 p-1.5 rounded-2xl border border-gray-100">
-              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest pl-3">Urutkan:</span>
-              <div className="flex gap-1">
+            <div className="flex items-center gap-2 bg-gray-50 p-1.5 rounded-2xl border border-gray-100 overflow-x-auto no-scrollbar w-full sm:w-auto justify-between sm:justify-start min-w-0">
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest pl-3 flex-shrink-0">Urutkan:</span>
+              <div className="flex gap-1 flex-shrink-0">
                 {[
                   { id: 'default', label: 'Default' },
                   { id: 'price-asc', label: 'Termurah' },
@@ -222,7 +244,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                       ...(searchQuery ? { q: searchQuery } : {}),
                       sort: s.id
                     }).toString()}`}
-                    className={`px-4 py-1.5 rounded-xl text-[11px] font-bold transition-all ${
+                    className={`px-3 sm:px-4 py-1.5 rounded-xl text-[11px] font-bold transition-all flex-shrink-0 ${
                       sortBy === s.id 
                         ? 'bg-white text-kulla-emerald-900 shadow-sm border border-gray-100' 
                         : 'text-gray-400 hover:text-gray-600'

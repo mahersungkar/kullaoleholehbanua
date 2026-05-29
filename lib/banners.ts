@@ -12,16 +12,24 @@ export interface Banner {
 export async function getBanners() {
   try {
     const isClient = typeof window !== 'undefined';
-    const baseUrl = isClient ? '' : (
-      process.env.NEXT_PUBLIC_SITE_URL || 
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
-    );
-    const res = await fetch(`${baseUrl}/api/banners`, { cache: 'no-store' });
-    if (!res.ok) return [];
-    const data = await res.json();
     
-    // Filter data yang tidak valid
-    const validData = data.filter((b: any) => !(b.image_url || b.image)?.includes('test.com'));
+    let validData = [];
+    
+    if (!isClient) {
+      const { supabaseAdmin } = await import('@/lib/supabase-admin');
+      const { data, error } = await supabaseAdmin
+        .from('banners')
+        .select('*')
+        .order('created_at', { ascending: false });
+      
+      if (error) throw error;
+      validData = (data || []).filter((b: any) => !(b.image_url || b.image)?.includes('test.com'));
+    } else {
+      const res = await fetch('/api/banners', { cache: 'no-store' });
+      if (!res.ok) return [];
+      const data = await res.json();
+      validData = data.filter((b: any) => !(b.image_url || b.image)?.includes('test.com'));
+    }
 
     // Map database fields to frontend fields
     return validData.map((b: any) => ({ 
@@ -31,6 +39,7 @@ export async function getBanners() {
       buttonText: b.button_text || b.buttonText
     }));
   } catch (error) {
+    console.error('getBanners error:', error);
     return [];
   }
 }

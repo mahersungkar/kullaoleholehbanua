@@ -1,5 +1,6 @@
 'use client'
 
+import { useState, useEffect, useCallback } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { type Product } from '@/lib/products'
@@ -14,9 +15,24 @@ const WA_ICON = (
 )
 
 export function CatalogSection({ initialProducts = [] }: { initialProducts?: Product[] }) {
-  const [emblaRef] = useEmblaCarousel({ loop: true, align: 'start', slidesToScroll: 1 }, [
-    Autoplay({ delay: 2000, stopOnInteraction: false })
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: 'start', slidesToScroll: 1 }, [
+    Autoplay({ delay: 3000, stopOnInteraction: false })
   ])
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const [scrollSnaps, setScrollSnaps] = useState<number[]>([])
+
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return
+    setSelectedIndex(emblaApi.selectedScrollSnap())
+  }, [emblaApi])
+
+  useEffect(() => {
+    if (!emblaApi) return
+    setScrollSnaps(emblaApi.scrollSnapList())
+    emblaApi.on('select', onSelect)
+    emblaApi.on('reInit', onSelect)
+    onSelect()
+  }, [emblaApi, onSelect])
 
   // Menampilkan produk (jika kosong gunakan array kosong atau biarkan initialProducts)
   const products = initialProducts
@@ -44,6 +60,22 @@ export function CatalogSection({ initialProducts = [] }: { initialProducts?: Pro
             ))}
           </div>
         </div>
+
+        {/* Pagination Dots */}
+        {scrollSnaps.length > 1 && (
+          <div className="flex justify-center gap-2 mt-4">
+            {scrollSnaps.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => emblaApi && emblaApi.scrollTo(index)}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  selectedIndex === index ? 'w-6 bg-kulla-gold-600' : 'w-1.5 bg-kulla-emerald-900/20 hover:bg-kulla-emerald-900/40'
+                }`}
+                aria-label={`Go to slide ${index + 1}`}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* View All */}

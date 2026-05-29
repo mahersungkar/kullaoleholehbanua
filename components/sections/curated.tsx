@@ -1,5 +1,8 @@
+'use client'
+
 import Image from 'next/image'
 import Link from 'next/link'
+import { useState, useEffect } from 'react'
 
 export function CuratedSection({ content }: { content?: any }) {
   // Fallback to initial design if no content from DB
@@ -7,10 +10,49 @@ export function CuratedSection({ content }: { content?: any }) {
     title1: "TEMUKAN KEUNIKAN KALIMANTAN,",
     title2: "PILIH OLEH-OLEH IMPIANMU",
     description: "Kalimantan cultural style dipadukan dengan estetika modern — temukan koleksi eksklusif yang menggabungkan keindahan tradisional dengan sentuhan masa kini.",
-    img_left: "", // Sasirangan
-    img_right: "", // Anyaman/Craft
-    img_center: "", // Permata
+    img_left: "",
+    img_right: "",
+    img_center: "",
     badge_text: "Pilihan Utama"
+  }
+
+  const items = [
+    { img: data.img_left, badge: data.badge_left, alt: "Sasirangan" },
+    { img: data.img_center, badge: data.badge_center || data.badge_text || "Pilihan Utama", alt: "Permata" },
+    { img: data.img_right, badge: data.badge_right, alt: "Anyaman" }
+  ]
+
+  const [positions, setPositions] = useState(['left', 'center', 'right'])
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      // Auto rotate from right to left (right card moves to center, center to left, left to right)
+      setPositions(prev => [prev[2], prev[0], prev[1]])
+    }, 4000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const handleCardClick = (index: number) => {
+    const currentPosition = positions[index]
+    if (currentPosition === 'left') {
+      // Move left to center
+      setPositions(prev => [prev[1], prev[2], prev[0]])
+    } else if (currentPosition === 'right') {
+      // Move right to center
+      setPositions(prev => [prev[2], prev[0], prev[1]])
+    }
+  }
+
+  const getCardClasses = (position: string) => {
+    switch (position) {
+      case 'left':
+        return 'absolute left-[2%] sm:left-[10%] bottom-0 w-28 sm:w-52 h-36 sm:h-64 -rotate-6 z-10 border-4 border-white/20 opacity-60 sm:opacity-90 hover:opacity-100 hover:scale-105'
+      case 'right':
+        return 'absolute right-[2%] sm:right-[10%] bottom-0 w-28 sm:w-52 h-36 sm:h-64 rotate-6 z-10 border-4 border-white/20 opacity-60 sm:opacity-90 hover:opacity-100 hover:scale-105'
+      case 'center':
+      default:
+        return 'absolute left-1/2 -translate-x-1/2 bottom-0 w-36 sm:w-64 h-48 sm:h-80 z-20 border-4 border-kulla-gold-500/50 shadow-[0_20px_60px_rgba(0,0,0,0.5)] scale-100 hover:scale-[1.03]'
+    }
   }
 
   return (
@@ -36,50 +78,35 @@ export function CuratedSection({ content }: { content?: any }) {
           <div className="mx-auto mt-5 w-24 h-1 rounded-full bg-gradient-to-r from-transparent via-kulla-gold-500 to-transparent" />
         </div>
 
-        {/* Overlapping Product Images */}
-        <div className="relative flex justify-center items-end min-h-[300px] sm:min-h-[400px] mb-12">
-          {/* Back Left */}
-          <div className="absolute left-[5%] sm:left-[10%] bottom-0 w-36 sm:w-52 h-44 sm:h-64 rounded-2xl overflow-hidden shadow-2xl transform -rotate-6 border-4 border-white/20 z-10 hover:z-30 hover:rotate-0 hover:scale-105 transition-all duration-500 bg-kulla-emerald-800">
-            {data.img_left ? (
-              <Image src={data.img_left} alt="Featured Product" fill className="object-cover" />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center bg-white/5"><span className="text-white/30 text-[10px] font-bold uppercase tracking-widest">Kosong</span></div>
-            )}
-            {data.badge_left && (
-              <div className="absolute top-3 left-3 bg-kulla-gold-500 text-kulla-emerald-900 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider z-20">
-                {data.badge_left}
-              </div>
-            )}
-          </div>
+        {/* Overlapping Product Images with smooth transition-all */}
+        <div className="relative flex justify-center items-end min-h-[240px] sm:min-h-[400px] mb-12">
+          {items.map((item, idx) => {
+            const position = positions[idx]
+            return (
+              <div
+                key={idx}
+                onClick={() => handleCardClick(idx)}
+                className={`${getCardClasses(position)} rounded-2xl overflow-hidden transition-all duration-700 ease-in-out bg-kulla-emerald-800 cursor-pointer`}
+              >
+                {!item.img ? (
+                  <div className="absolute inset-0 flex items-center justify-center bg-white/5">
+                    <span className="text-white/30 text-[10px] font-bold uppercase tracking-widest">Kosong</span>
+                  </div>
+                ) : (
+                  <Image src={item.img} alt={item.alt} fill className="object-cover" />
+                )}
 
-          {/* Back Right */}
-          <div className="absolute right-[5%] sm:right-[10%] bottom-0 w-36 sm:w-52 h-44 sm:h-64 rounded-2xl overflow-hidden shadow-2xl transform rotate-6 border-4 border-white/20 z-10 hover:z-30 hover:rotate-0 hover:scale-105 transition-all duration-500 bg-kulla-emerald-800">
-            {data.img_right ? (
-              <Image src={data.img_right} alt="Featured Product" fill className="object-cover" />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center bg-white/5"><span className="text-white/30 text-[10px] font-bold uppercase tracking-widest">Kosong</span></div>
-            )}
-            {data.badge_right && (
-              <div className="absolute top-3 left-3 bg-kulla-gold-500 text-kulla-emerald-900 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider z-20">
-                {data.badge_right}
+                {/* Badge Overlay */}
+                {item.badge && (
+                  <div className={`absolute top-3 left-3 bg-kulla-gold-500 text-kulla-emerald-900 font-black rounded-full uppercase tracking-wider transition-all duration-700
+                    ${position === 'center' ? 'text-[10px] sm:text-xs px-2 sm:px-3 py-0.5 sm:py-1' : 'text-[10px] px-2 py-0.5'}`}
+                  >
+                    {item.badge}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-
-          {/* Front Center */}
-          <div className="relative w-44 sm:w-64 h-56 sm:h-80 rounded-2xl overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.5)] border-4 border-kulla-gold-500/50 z-20 hover:scale-105 transition-all duration-500 bg-kulla-emerald-800">
-            {data.img_center ? (
-              <Image src={data.img_center} alt="Featured Product" fill className="object-cover" />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center bg-white/5"><span className="text-white/30 text-[10px] font-bold uppercase tracking-widest">Kosong</span></div>
-            )}
-            {/* Gold badge overlay */}
-            {(data.badge_center || data.badge_text) && (
-              <div className="absolute top-3 left-3 bg-kulla-gold-500 text-kulla-emerald-900 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider">
-                {data.badge_center || data.badge_text || "Pilihan Utama"}
-              </div>
-            )}
-          </div>
+            )
+          })}
         </div>
 
         {/* Description & CTA */}
@@ -98,4 +125,3 @@ export function CuratedSection({ content }: { content?: any }) {
     </section>
   )
 }
-

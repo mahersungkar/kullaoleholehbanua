@@ -9,14 +9,28 @@ import { getProducts, getAllCategories, type Product, type Category } from '@/li
 import { useRouter } from 'next/navigation'
 
 
+const DEFAULT_CATEGORIES: Category[] = [
+  { id: 'adc62455-6d9e-4b05-986a-3934cc13ba5b', name: 'Snack', slug: 'snack', parent_id: null },
+  { id: 'f53ada06-e522-49f1-9360-33f03f7ed6b2', name: 'Fashion', slug: 'fashion', parent_id: null },
+  { id: 'b3489a58-9684-49fe-a322-4aef61dd890b', name: 'Jewellery', slug: 'jewellery', parent_id: null },
+  { id: '8877d343-25fe-46dd-92d1-679c80951bb9', name: 'Souvenir', slug: 'souvenir', parent_id: null },
+  { id: '2ce9face-0a49-4631-b31b-a068c69e9fc9', name: 'Amplang', slug: 'amplang', parent_id: 'adc62455-6d9e-4b05-986a-3934cc13ba5b' }
+]
+
+const DEFAULT_NAV_ITEMS = [
+  { href: '/catalog?category=snack', label: 'Snack' },
+  { href: '/catalog?category=fashion', label: 'Fashion' },
+  { href: '/catalog?category=jewellery', label: 'Jewellery' },
+  { href: '/catalog?category=souvenir', label: 'Souvenir' }
+]
+
 // Nanti kategori ini bisa di-fetch dari Supabase
 export function Header() {
   const { getTotalItems } = useCart()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [categories, setCategories] = useState<{ href: string, label: string }[]>([
-    { href: '/catalog', label: 'Semua Produk' }
-  ])
+  const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES)
+  const [navItems, setNavItems] = useState<{ href: string, label: string }[]>(DEFAULT_NAV_ITEMS)
   
   const totalItems = getTotalItems()
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null)
@@ -34,7 +48,7 @@ export function Header() {
     loadData()
   }, [])
 
-  const handleMouseEnter = (cat: string) => {
+  const handleMouseEnter = (cat: string | null) => {
     if (menuTimeoutRef.current) clearTimeout(menuTimeoutRef.current)
     setHoveredCategory(cat)
   }
@@ -50,11 +64,25 @@ export function Header() {
       try {
         const data = await getAllCategories()
         if (data) {
-          const dynamicCats = data.map((cat: Category) => ({
-            href: `/catalog?category=${cat.name.toLowerCase()}`,
-            label: cat.name
-          }))
-          setCategories([{ href: '/catalog', label: 'Semua Produk' }, ...dynamicCats])
+          setCategories(data)
+          const mainCategories = data.filter((cat: Category) => !cat.parent_id)
+          
+          // Enforce order: Snack, Fashion, Jewellery, Souvenir
+          const order = ['snack', 'fashion', 'jewellery', 'souvenir']
+          const dynamicCats = mainCategories
+            .sort((a, b) => {
+              const indexA = order.indexOf(a.slug.toLowerCase())
+              const indexB = order.indexOf(b.slug.toLowerCase())
+              if (indexA === -1 && indexB === -1) return a.name.localeCompare(b.name)
+              if (indexA === -1) return 1
+              if (indexB === -1) return -1
+              return indexA - indexB
+            })
+            .map((cat: Category) => ({
+              href: `/catalog?category=${cat.slug}`,
+              label: cat.name
+            }))
+          setNavItems(dynamicCats)
         }
       } catch (err) {
         console.error('Failed to load header categories')
@@ -106,7 +134,7 @@ export function Header() {
                   src="/kulla_logo.png"
                   alt="KULLA Logo"
                   fill
-                  className="object-contain"
+                  className="object-contain object-left"
                   priority
                 />
               </div>
@@ -115,38 +143,22 @@ export function Header() {
 
           {/* Desktop Nav - Centered */}
           <nav className="hidden lg:flex items-center gap-8 h-full">
-            <Link 
-              href="/catalog?category=snack" 
-              onMouseEnter={() => handleMouseEnter('snack')}
-              onMouseLeave={handleMouseLeave}
-              className={`relative flex items-center h-20 text-[14px] font-bold tracking-[0.05em] uppercase text-black border-b-[3px] transition-all duration-200 ${hoveredCategory === 'snack' ? 'border-black' : 'border-transparent hover:border-black'}`}
-            >
-              SNACK
-            </Link>
-            <Link 
-              href="/catalog?category=fashion" 
-              onMouseEnter={() => handleMouseEnter('fashion')}
-              onMouseLeave={handleMouseLeave}
-              className={`relative flex items-center h-20 text-[14px] font-bold tracking-[0.05em] uppercase text-black border-b-[3px] transition-all duration-200 ${hoveredCategory === 'fashion' ? 'border-black' : 'border-transparent hover:border-black'}`}
-            >
-              FASHION
-            </Link>
-            <Link 
-              href="/catalog?category=jewellery" 
-              onMouseEnter={() => handleMouseEnter('jewellery')}
-              onMouseLeave={handleMouseLeave}
-              className={`relative flex items-center h-20 text-[14px] font-bold tracking-[0.05em] uppercase text-black border-b-[3px] transition-all duration-200 ${hoveredCategory === 'jewellery' ? 'border-black' : 'border-transparent hover:border-black'}`}
-            >
-              JEWELLERY
-            </Link>
-            <Link 
-              href="/catalog?category=souvenir" 
-              onMouseEnter={() => handleMouseEnter('souvenir')}
-              onMouseLeave={handleMouseLeave}
-              className={`relative flex items-center h-20 text-[14px] font-bold tracking-[0.05em] uppercase text-black border-b-[3px] transition-all duration-200 ${hoveredCategory === 'souvenir' ? 'border-black' : 'border-transparent hover:border-black'}`}
-            >
-              SOUVENIR
-            </Link>
+            {navItems.map((item) => (
+              <Link 
+                key={item.href}
+                href={item.href} 
+                onMouseEnter={() => {
+                  const slug = item.href.split('category=')[1] || null;
+                  handleMouseEnter(slug)
+                }}
+                onMouseLeave={handleMouseLeave}
+                className={`relative flex items-center h-20 text-[14px] font-bold tracking-[0.05em] uppercase text-black border-b-[3px] transition-all duration-200 ${
+                  (hoveredCategory && item.href.includes(hoveredCategory)) ? 'border-black' : 'border-transparent hover:border-black'
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
             <Link 
               href="/#pesona" 
               className="relative flex items-center h-20 text-[14px] font-normal tracking-[0.05em] uppercase text-black border-b-[3px] border-transparent hover:border-black transition-all duration-200"
@@ -224,62 +236,95 @@ export function Header() {
       </div>
 
 
-        {/* Mobile Dropdown */}
-        <div
-          className={`lg:hidden overflow-hidden transition-all duration-300 ease-in-out bg-white rounded-2xl mt-2 mx-2 border border-gray-100 shadow-2xl ${
-            mobileMenuOpen ? 'max-h-[500px] opacity-100 pb-4' : 'max-h-0 opacity-0'
-          }`}
-        >
-          <nav className="flex flex-col gap-1.5 border-t border-gray-100 pt-4 px-2">
-            <div className="px-3 text-kulla-gold-400 font-bold text-xs uppercase tracking-widest mb-2 mt-1">
-              Katalog Produk
-            </div>
-            <div className="grid grid-cols-1 gap-2 mt-2">
-              <Link
-                href="/catalog?category=snack"
-                onClick={closeMobileMenu}
-                className="py-3 px-5 bg-gray-50 hover:bg-gray-100 text-kulla-emerald-900/90 hover:text-kulla-emerald-900 rounded-xl text-sm font-bold tracking-widest transition-colors flex items-center justify-between group"
-              >
-                SNACK
-                <span className="w-1.5 h-1.5 rounded-full bg-kulla-gold-500 group-hover:scale-150 transition-transform"></span>
-              </Link>
-              <Link
-                href="/catalog?category=fashion"
-                onClick={closeMobileMenu}
-                className="py-3 px-5 bg-gray-50 hover:bg-gray-100 text-kulla-emerald-900/90 hover:text-kulla-emerald-900 rounded-xl text-sm font-bold tracking-widest transition-colors flex items-center justify-between group"
-              >
-                FASHION
-                <span className="w-1.5 h-1.5 rounded-full bg-kulla-gold-500 group-hover:scale-150 transition-transform"></span>
-              </Link>
-              <Link
-                href="/catalog?category=jewellery"
-                onClick={closeMobileMenu}
-                className="py-3 px-5 bg-gray-50 hover:bg-gray-100 text-kulla-emerald-900/90 hover:text-kulla-emerald-900 rounded-xl text-sm font-bold tracking-widest transition-colors flex items-center justify-between group"
-              >
-                JEWELLERY
-                <span className="w-1.5 h-1.5 rounded-full bg-kulla-gold-500 group-hover:scale-150 transition-transform"></span>
-              </Link>
-              <Link
-                href="/catalog?category=souvenir"
-                onClick={closeMobileMenu}
-                className="py-3 px-5 bg-gray-50 hover:bg-gray-100 text-kulla-emerald-900/90 hover:text-kulla-emerald-900 rounded-xl text-sm font-bold tracking-widest transition-colors flex items-center justify-between group"
-              >
-                SOUVENIR
-                <span className="w-1.5 h-1.5 rounded-full bg-kulla-gold-500 group-hover:scale-150 transition-transform"></span>
-              </Link>
-            </div>
-            
-            <div className="h-px bg-gray-100 my-4 mx-2" />
-            
-            <Link
-              href="/#pesona"
-              onClick={closeMobileMenu}
-              className="py-3.5 px-4 bg-kulla-gold-600/20 hover:bg-kulla-gold-600 text-kulla-gold-400 hover:text-white rounded-xl font-black text-sm tracking-[0.2em] transition-all flex items-center justify-center border border-kulla-gold-600/30"
-            >
-              TENTANG KAMI
-            </Link>
-          </nav>
+      {/* Mobile Drawer Overlay */}
+      {mobileMenuOpen && (
+        <div 
+          className="lg:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-sm transition-opacity duration-300"
+          onClick={closeMobileMenu}
+        />
+      )}
+
+      {/* Mobile Drawer Panel */}
+      <div
+        className={`lg:hidden fixed top-0 right-0 bottom-0 z-50 w-[280px] max-w-[85vw] bg-white/95 backdrop-blur-md shadow-2xl border-l border-gray-100 flex flex-col p-6 transition-transform duration-300 ease-in-out ${
+          mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        {/* Drawer Header */}
+        <div className="flex items-center justify-between pb-6 border-b border-gray-100">
+          <div className="relative w-28 h-10">
+            <Image
+              src="/kulla_logo.png"
+              alt="KULLA Logo"
+              fill
+              className="object-contain object-left"
+              priority
+            />
+          </div>
+          <button 
+            onClick={closeMobileMenu} 
+            className="p-2 text-black hover:text-gray-600 transition-colors"
+            aria-label="Tutup menu"
+          >
+            <X size={24} strokeWidth={1.5} />
+          </button>
         </div>
+
+        {/* Drawer Content */}
+        <nav className="flex flex-col gap-1.5 pt-6 flex-grow overflow-y-auto no-scrollbar">
+          <div className="px-1 text-kulla-gold-400 font-bold text-xs uppercase tracking-widest mb-2">
+            Katalog Produk
+          </div>
+          <div className="flex flex-col gap-2">
+            {navItems.map((item) => {
+              const slug = item.href.split('category=')[1];
+              const subs = categories.filter(c => {
+                const parent = categories.find(p => p.slug === slug);
+                return c.parent_id === parent?.id;
+              });
+
+              return (
+                <div key={item.href} className="flex flex-col gap-1">
+                  <Link
+                    href={item.href}
+                    onClick={closeMobileMenu}
+                    className="py-3 px-4 bg-gray-50 hover:bg-gray-100 text-kulla-emerald-900/90 hover:text-kulla-emerald-900 rounded-xl text-sm font-bold tracking-widest transition-colors flex items-center justify-between group"
+                  >
+                    {item.label}
+                    <span className="w-1.5 h-1.5 rounded-full bg-kulla-gold-500 group-hover:scale-150 transition-transform"></span>
+                  </Link>
+                  
+                  {/* Mobile Sub-categories */}
+                  {subs.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 px-4 mb-2">
+                      {subs.map(sub => (
+                        <Link
+                          key={sub.id}
+                          href={`/catalog?category=${sub.slug}`}
+                          onClick={closeMobileMenu}
+                          className="text-[9px] font-bold text-gray-500 hover:text-kulla-gold-600 bg-white border border-gray-100 px-2.5 py-1 rounded-full uppercase tracking-tighter"
+                        >
+                          {sub.name}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          
+          <div className="h-px bg-gray-100 my-4" />
+          
+          <Link
+            href="/#pesona"
+            onClick={closeMobileMenu}
+            className="py-3.5 px-4 bg-kulla-gold-600/20 hover:bg-kulla-gold-600 text-kulla-gold-400 hover:text-white rounded-xl font-black text-sm tracking-[0.2em] transition-all flex items-center justify-center border border-kulla-gold-600/30"
+          >
+            TENTANG KAMI
+          </Link>
+        </nav>
+      </div>
 
       {/* Bottom gold accent line */}
       <div className={`h-px bg-gradient-to-r from-transparent via-kulla-gold-500/40 to-transparent transition-opacity duration-500 ${scrolled ? 'opacity-100' : 'opacity-100'}`} />
@@ -310,54 +355,89 @@ export function Header() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-5 gap-6">
-            {allProducts
-              .filter(p => {
-                const cat = hoveredCategory?.toLowerCase()
-                if (cat === 'snack') return p.category === 'Snack'
-                if (cat === 'fashion') return p.category === 'Fashion'
-                if (cat === 'jewellery') return p.category === 'Jewellery'
-                if (cat === 'souvenir') return p.category === 'Souvenir'
-                return false
-              })
-              .slice(0, 5)
-              .map((product) => (
-                <Link 
-                  key={product.id} 
-                  href={`/product/${product.id}`}
-                  className="group block"
-                >
-                  <div className="relative aspect-[4/5] bg-gray-50 overflow-hidden mb-3">
-                    <Image
-                      src={product.image}
-                      alt={product.name}
-                      fill
-                      className="object-cover group-hover:scale-110 transition-transform duration-700"
-                    />
-                    <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors" />
-                  </div>
-                  <h4 className="font-bold text-xs text-kulla-emerald-900 uppercase tracking-wider mb-1 line-clamp-1">
-                    {product.name}
-                  </h4>
-                  <p className="text-[10px] text-gray-500 font-medium tracking-widest">
-                    IDR {product.price.toLocaleString('id-ID')}
-                  </p>
-                </Link>
-              ))}
-              
-            {/* Empty State / Skeleton if no products */}
-            {allProducts.filter(p => {
-              const cat = hoveredCategory?.toLowerCase()
-              if (cat === 'snack') return p.category === 'Snack'
-              if (cat === 'fashion') return p.category === 'Fashion'
-              if (cat === 'jewellery') return p.category === 'Jewellery'
-              if (cat === 'souvenir') return p.category === 'Souvenir'
-              return false
-            }).length === 0 && (
-              <div className="col-span-5 py-20 text-center text-gray-400 italic">
-                Belum ada produk untuk kategori ini
+          <div className="flex flex-col md:flex-row gap-10">
+            {/* Left side: Sub-categories list (Adidas Style) */}
+            <div className="w-full md:w-1/4 border-r border-gray-100 pr-10">
+              <h4 className="font-black text-xs text-gray-400 uppercase tracking-[0.2em] mb-6">Sub Kategori</h4>
+              <div className="flex flex-col gap-4">
+                {categories
+                  .filter(c => {
+                    const parent = categories.find(p => p.slug === hoveredCategory);
+                    return c.parent_id === parent?.id;
+                  })
+                  .map(sub => (
+                    <Link 
+                      key={sub.id}
+                      href={`/catalog?category=${sub.slug}`}
+                      onClick={() => setHoveredCategory(null)}
+                      className="text-sm font-bold text-black hover:text-kulla-gold-600 transition-colors uppercase tracking-wider"
+                    >
+                      {sub.name}
+                    </Link>
+                  ))}
+                {categories.filter(c => {
+                    const parent = categories.find(p => p.slug === hoveredCategory);
+                    return c.parent_id === parent?.id;
+                }).length === 0 && (
+                  <p className="text-xs text-gray-400 italic">Belum ada sub kategori</p>
+                )}
               </div>
-            )}
+            </div>
+
+            {/* Right side: Featured Products */}
+            <div className="w-full md:w-3/4">
+              <h4 className="font-black text-xs text-gray-400 uppercase tracking-[0.2em] mb-6">Produk Terpopuler</h4>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                {allProducts
+                  .filter(p => {
+                    const parent = categories.find(p => p.slug === hoveredCategory);
+                    if (!parent) return false;
+                    
+                    const childrenIds = categories.filter(c => c.parent_id === parent.id).map(c => c.id);
+                    const allTargetIds = [parent.id, ...childrenIds];
+                    
+                    // Match by category_id or name
+                    if (p.category_id && allTargetIds.includes(p.category_id)) return true;
+                    
+                    const allTargetNames = allTargetIds.map(id => categories.find(c => c.id === id)?.name.toLowerCase());
+                    return allTargetNames.includes(p.category.toLowerCase());
+                  })
+                  .slice(0, 4)
+                  .map((product) => (
+                    <Link 
+                      key={product.id} 
+                      href={`/product/${product.id}`}
+                      onClick={() => setHoveredCategory(null)}
+                      className="group block"
+                    >
+                      <div className="relative aspect-[4/5] bg-gray-50 overflow-hidden mb-3">
+                        <Image
+                          src={product.image}
+                          alt={product.name}
+                          fill
+                          className="object-cover group-hover:scale-110 transition-transform duration-700"
+                        />
+                        <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors" />
+                      </div>
+                      <h4 className="font-bold text-[11px] text-kulla-emerald-900 uppercase tracking-wider mb-1 line-clamp-1 group-hover:text-kulla-gold-600 transition-colors">
+                        {product.name}
+                      </h4>
+                      <p className="text-[10px] text-gray-500 font-medium tracking-widest">
+                        IDR {product.price.toLocaleString('id-ID')}
+                      </p>
+                    </Link>
+                  ))}
+                  
+                {allProducts.filter(p => {
+                  const cat = hoveredCategory?.toLowerCase()
+                  return p.category.toLowerCase() === cat
+                }).length === 0 && (
+                  <div className="col-span-4 py-10 text-center text-gray-400 italic text-sm">
+                    Belum ada produk untuk kategori ini
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>

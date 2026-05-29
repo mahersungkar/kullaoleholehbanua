@@ -42,7 +42,7 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <div 
       onClick={handleCardClick}
-      className="bg-white rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.06)] hover:shadow-[0_12px_40px_rgba(0,0,0,0.12)] transition-all duration-300 h-full flex flex-col cursor-pointer hover:-translate-y-2 group"
+      className="bg-white rounded-2xl overflow-hidden product-card-hover h-full flex flex-col cursor-pointer group"
     >
       {/* Image */}
       <div className="relative w-full aspect-square bg-kulla-cream overflow-hidden">
@@ -50,7 +50,7 @@ export function ProductCard({ product }: ProductCardProps) {
           src={product.image}
           alt={product.name}
           fill
-          className="object-cover product-card-img group-hover:scale-105 transition-transform duration-500"
+          className="object-cover product-card-img"
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
         />
         {(product.badge || product.is_promo) && (

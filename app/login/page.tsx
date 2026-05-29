@@ -47,7 +47,8 @@ export default function LoginPage() {
         timer: 1500,
         showConfirmButton: false
       })
-      router.push('/admin')
+      // Gunakan window.location agar terjadi full reload & middleware terbaca sempurna
+      window.location.href = '/admin'
     }
     setLoading(false)
   }

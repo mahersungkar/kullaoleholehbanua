@@ -7,6 +7,7 @@ import { Plus, Edit, Trash2, Power, ArrowLeft, Upload, Loader2, X, ImageIcon } f
 import Image from 'next/image'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
+import { compressAndConvertToWebP } from '@/lib/image-utils'
 import Swal from 'sweetalert2'
 
 interface BannerFormData {
@@ -97,16 +98,20 @@ export default function AdminBannersPage() {
     })
   }
 
+
   const uploadFile = async (file: File) => {
     setIsUploading(true)
+    const toastId = toast.loading('Mengoptimalkan & mengunggah gambar...')
     try {
-      const fileExt = file.name.split('.').pop()
-      const fileName = `${Math.random()}.${fileExt}`
+      // KOMPRESI OTOMATIS: Ke WebP & Di bawah 150KB
+      const optimizedFile = await compressAndConvertToWebP(file)
+
+      const fileName = `${Math.random()}.${optimizedFile.name.split('.').pop()}`
       const filePath = `banners/${fileName}`
 
       const { error: uploadError } = await supabase.storage
         .from('banners')
-        .upload(filePath, file)
+        .upload(filePath, optimizedFile)
 
       if (uploadError) throw uploadError
 
@@ -115,9 +120,9 @@ export default function AdminBannersPage() {
         .getPublicUrl(filePath)
 
       setFormData({ ...formData, image_url: publicUrl })
-      toast.success('Gambar banner berhasil diunggah')
+      toast.success('Gambar banner berhasil diunggah', { id: toastId })
     } catch (error: any) {
-      toast.error('Gagal unggah: ' + error.message)
+      toast.error('Gagal unggah: ' + error.message, { id: toastId })
     } finally {
       setIsUploading(false)
     }

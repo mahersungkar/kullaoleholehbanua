@@ -39,7 +39,7 @@ export function Footer() {
     fetchSettings()
   }, [])
 
-  const formattedWa = waNumber.startsWith('62') 
+  const formattedWa = waNumber.startsWith('62')
     ? '0' + waNumber.slice(2).replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3')
     : waNumber
 
@@ -49,10 +49,10 @@ export function Footer() {
       <div className="h-1 bg-gradient-to-r from-kulla-gold-700 via-kulla-gold-500 to-kulla-gold-700" />
 
       <div className="max-w-7xl mx-auto px-6 sm:px-6 lg:px-8 pt-16 pb-32 lg:pb-12">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-12 sm:gap-10 lg:gap-8 text-left">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-12 sm:gap-10 lg:gap-8 text-left">
 
           {/* Brand Column */}
-          <div className="col-span-2 lg:col-span-1 flex flex-col items-start">
+          <div className="flex flex-col items-start">
             <div className="flex items-center mb-8">
               <div className="bg-white rounded-2xl p-3 shadow-lg flex items-center justify-center w-[140px] h-[60px] relative">
                 <Image
@@ -70,8 +70,8 @@ export function Footer() {
             {/* Social Icons */}
             <div className="flex gap-4">
               {[
-                { 
-                  label: 'Instagram', 
+                {
+                  label: 'Instagram',
                   href: socialLinks.instagram,
                   icon: (
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
@@ -81,8 +81,8 @@ export function Footer() {
                     </svg>
                   )
                 },
-                { 
-                  label: 'Facebook', 
+                {
+                  label: 'Facebook',
                   href: socialLinks.facebook,
                   icon: (
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
@@ -90,8 +90,8 @@ export function Footer() {
                     </svg>
                   )
                 },
-                { 
-                  label: 'TikTok', 
+                {
+                  label: 'TikTok',
                   href: socialLinks.tiktok,
                   icon: (
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
@@ -114,8 +114,8 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Katalog Section - Half Width on Mobile */}
-          <div className="col-span-1">
+          {/* Katalog Section */}
+          <div className="flex flex-col items-start">
             <h4 className="text-kulla-gold-400 font-bold text-xs uppercase tracking-[0.2em] mb-6">KATALOG</h4>
             <ul className="space-y-4">
               {[
@@ -133,8 +133,8 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Alamat Section - Half Width on Mobile */}
-          <div className="col-span-1">
+          {/* Alamat Section */}
+          <div className="flex flex-col items-start">
             <h4 className="text-kulla-gold-400 font-bold text-xs uppercase tracking-[0.2em] mb-6">ALAMAT</h4>
             <ul className="space-y-6">
               <li>
@@ -152,8 +152,8 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* PENGIRIMAN & PEMBAYARAN - Full Width on Mobile */}
-          <div className="col-span-2 lg:col-span-1 flex flex-col items-start mt-4 sm:mt-0">
+          {/* PENGIRIMAN & PEMBAYARAN */}
+          <div className="flex flex-col items-start mt-4 sm:mt-0 w-full">
             <h4 className="font-display font-bold text-xl text-white leading-tight mb-6">
               PENGIRIMAN<br />
               <span className="text-kulla-gold-400">&amp; PEMBAYARAN</span>
@@ -182,9 +182,11 @@ export function Footer() {
 
       {/* Bottom Bar */}
       <div className="border-t border-white/10 bg-black/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
-          <p className="text-white/35 text-[10px] uppercase tracking-widest">&copy; 2026 KULLA oleh-oleh banua. All rights reserved.</p>
-          <p className="text-white/35 text-[10px] uppercase tracking-widest font-bold">Banjarmasin, Kalimantan Selatan</p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
+            <p className="text-white/35 text-[10px] uppercase tracking-widest">&copy; 2026 KULLA oleh-oleh banua. All rights reserved.</p>
+            <p className="text-white/35 text-[10px] uppercase tracking-widest font-bold">Banjarmasin, Kalimantan Selatan</p>
+          </div>
         </div>
       </div>
     </footer>

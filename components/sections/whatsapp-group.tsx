@@ -55,7 +55,7 @@ export function WhatsAppGroupSection({ groupLink = '#', content }: WhatsAppGroup
 
           {/* Text Content - Right Side */}
           <div className="w-full lg:w-1/2 flex flex-col justify-center lg:pt-10">
-            <h2 className="font-display font-medium text-[38px] sm:text-5xl lg:text-[54px] leading-[1.25] mb-6 tracking-tight">
+            <h2 className="font-display font-medium text-3xl sm:text-5xl lg:text-[54px] leading-[1.2] sm:leading-[1.25] mb-6 tracking-tight">
               <span className="text-kulla-emerald-900">{data.title_line1_black}</span>
               <span className="text-kulla-gold-500">{data.title_line1_gold}</span><br />
               <span className="text-kulla-gold-500">{data.title_line2_gold}</span><br />

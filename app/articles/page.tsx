@@ -20,7 +20,7 @@ export default async function ArticlesListPage() {
       
       {/* Hero Section for Blog */}
       <div className="bg-kulla-emerald-900 text-white relative overflow-hidden py-24 sm:py-32">
-        <div className="absolute inset-0 opacity-10 bg-[url('https://images.unsplash.com/photo-1590424753858-3b10b938f328?q=80&w=1920&auto=format&fit=crop')] bg-cover bg-center"></div>
+        <div className="absolute inset-0 opacity-10 bg-kulla-emerald-800 bg-cover bg-center"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10 text-center">
           <div className="inline-flex items-center gap-2 bg-kulla-gold-500/20 border border-kulla-gold-500/40 text-kulla-gold-400 text-xs font-bold uppercase tracking-[0.2em] px-5 py-2 rounded-full mb-6">
             <span>📝</span> Kulla Blog

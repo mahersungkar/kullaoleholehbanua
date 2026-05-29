@@ -23,12 +23,7 @@ export function PesonaSection({ content }: { content?: PesonaContent }) {
       'Pelestarian Budaya Banua',
       'Kualitas Premium Terjamin',
     ],
-    images: [
-      "https://images.unsplash.com/photo-1582738411706-bfc8e691d1c2?auto=format&fit=crop&q=80&w=800", // Kain Sasirangan / Artisan
-      "https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&q=80&w=800", // Kerajinan Anyaman / Craft
-      "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&q=80&w=800", // Camilan / Snack Khas
-      "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&q=80&w=800"  // Perhiasan / Permata Martapura
-    ]
+    images: ["", "", "", ""]
   }
 
   return (
@@ -41,9 +36,8 @@ export function PesonaSection({ content }: { content?: PesonaContent }) {
               return (
                 <div
                   key={i}
-                  className={`relative overflow-hidden rounded-xl shadow-md ${
-                    i === 0 ? 'row-span-2 aspect-[3/4]' : 'aspect-square'
-                  } bg-kulla-emerald-900/5`}
+                  className={`relative overflow-hidden rounded-xl shadow-md ${i === 0 ? 'row-span-2 aspect-[3/4]' : 'aspect-square'
+                    } bg-kulla-emerald-900/5`}
                 >
                   {img ? (
                     <Image
@@ -76,7 +70,7 @@ export function PesonaSection({ content }: { content?: PesonaContent }) {
             </div>
 
             <h2 className="font-display font-bold text-3xl sm:text-4xl text-kulla-emerald-900 leading-snug mb-5">
-              {data.title_main}<br/>
+              {data.title_main}<br />
               <span className="text-kulla-gold-600">{data.title_gold}</span>
             </h2>
 

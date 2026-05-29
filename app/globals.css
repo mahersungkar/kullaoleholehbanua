@@ -162,3 +162,31 @@
   from { transform: rotate(-6deg); }
   to   { transform: rotate(6deg); }
 }
+
+/* Shimmer loader animation */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.animate-shimmer {
+  background: linear-gradient(90deg, #f5f5f4 25%, #e7e5e4 50%, #f5f5f4 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+
+/* Premium Gold Glow & Hover */
+.product-card-hover {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.product-card-hover:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 35px rgba(188, 143, 70, 0.25);
+}
+
+/* Prevent horizontal layout shifts / overflow on mobile */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+

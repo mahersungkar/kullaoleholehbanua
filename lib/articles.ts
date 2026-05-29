@@ -13,16 +13,30 @@ export interface Article {
 export async function getArticles(): Promise<Article[]> {
   try {
     const isClient = typeof window !== 'undefined';
-    const baseUrl = isClient ? '' : (
-      process.env.NEXT_PUBLIC_SITE_URL || 
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
-    );
     
-    const res = await fetch(`${baseUrl}/api/articles`, { cache: 'no-store' });
+    if (!isClient) {
+      const { supabaseAdmin } = await import('@/lib/supabase-admin');
+      const { data, error } = await supabaseAdmin
+        .from('articles')
+        .select('*')
+        .order('created_at', { ascending: false });
+      
+      if (error) throw error;
+      
+      // Petakan data agar sesuai dengan interface Article
+      return (data || []).map(a => ({
+        ...a,
+        image: a.image_url,
+        date: a.published_date
+      }));
+    }
+    
+    const res = await fetch('/api/articles', { cache: 'no-store' });
     if (!res.ok) return [];
     const dbArticles = await res.json();
     return dbArticles;
   } catch (error) {
+    console.error('getArticles error:', error);
     return [];
   }
 }

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Save, Loader2, Image as ImageIcon, Plus, Trash2, Edit } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { compressAndConvertToWebP } from '@/lib/image-utils'
 import { toast } from 'sonner'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -14,7 +15,7 @@ export default function AdminSettingsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [waNumber, setWaNumber] = useState('')
-  const [adminName, setAdminName] = useState('Admin Pusat')
+  const [adminName, setAdminName] = useState('Admin Super')
   const [draggingField, setDraggingField] = useState<string | null>(null)
   
   const [curated, setCurated] = useState<any>({
@@ -49,8 +50,8 @@ export default function AdminSettingsPage() {
     title_line2_gold: 'Eksklusif',
     title_line3_black: 'Langsung ke HP Anda',
     description: 'Gabung grup WhatsApp kami sekarang dan dapatkan notifikasi promo, koleksi terbaru, dan tips memilih oleh-oleh Kalimantan terbaik.',
-    img_left: 'https://images.unsplash.com/photo-1582738411706-bfc8e691d1c2?auto=format&fit=crop&q=80&w=800',
-    img_right: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&q=80&w=800'
+    img_left: '',
+    img_right: ''
   })
   const [footerInfo, setFooterInfo] = useState({
     description: '',
@@ -117,10 +118,36 @@ export default function AdminSettingsPage() {
     return null
   }
 
-  const handleSaveAll = async () => {
+  const handleSaveSingle = async (key: string, content: any, successMsg: string) => {
     setIsSaving(true)
+    const toastId = toast.loading(`Menyimpan ${successMsg}...`)
     try {
       const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/site-content', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token}`
+        },
+        body: JSON.stringify({ key, content })
+      })
+      if (!res.ok) throw new Error('Gagal menyimpan ke server')
+      
+      toast.success(`${successMsg} diperbarui!`, { id: toastId })
+    } catch (error: any) {
+      toast.error(error.message, { id: toastId })
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleSaveAll = async () => {
+    setIsSaving(true)
+    const toastId = toast.loading('Sedang menyimpan seluruh pengaturan...')
+    try {
+      // Langsung ambil session dari supabase client (lebih cepat)
+      const { data: { session } } = await supabase.auth.getSession()
+      
       const batch = [
         { key: 'admin-name', content: adminName },
         { key: 'whatsapp-number', content: waNumber },
@@ -147,13 +174,17 @@ export default function AdminSettingsPage() {
         throw new Error(errData.error || 'Gagal memperbarui pengaturan')
       }
 
-      await Swal.fire({
+      toast.success('Semua pengaturan berhasil disinkronkan!', { id: toastId })
+      
+      Swal.fire({
         title: 'Berhasil!',
-        text: 'Seluruh pengaturan telah diperbarui secara aman.',
+        text: 'Website sudah menggunakan konfigurasi terbaru.',
         icon: 'success',
-        confirmButtonColor: '#059669'
+        confirmButtonColor: '#059669',
+        timer: 2000
       })
     } catch (error: any) {
+      toast.error(error.message || 'Gagal menyimpan', { id: toastId })
       Swal.fire('Gagal!', error.message || 'Terjadi kesalahan sistem', 'error')
     } finally {
       setIsSaving(false)
@@ -300,18 +331,22 @@ export default function AdminSettingsPage() {
     }
   }
 
+
   const uploadFileToSection = async (file: File, section: 'curated' | 'pesona' | 'wagroup', field: string, index?: number) => {
     if (!file) return
 
-    const fileExt = file.name.split('.').pop()
-    const fileName = `${Math.random()}.${fileExt}`
-    const filePath = `site/${fileName}`
-
     try {
-      toast.loading('Mengunggah gambar...')
+      toast.loading('Mengoptimalkan & mengunggah gambar...')
+      
+      // KOMPRESI OTOMATIS: Ubah ke WebP dan perkecil ukuran
+      const optimizedFile = await compressAndConvertToWebP(file)
+      
+      const fileName = `${Math.random()}.${optimizedFile.name.split('.').pop()}`
+      const filePath = `site/${fileName}`
+
       const { error: uploadError } = await supabase.storage
         .from('products')
-        .upload(filePath, file)
+        .upload(filePath, optimizedFile)
 
       if (uploadError) throw uploadError
 
@@ -423,7 +458,11 @@ export default function AdminSettingsPage() {
                 <input type="text" value={adminName} onChange={e => setAdminName(e.target.value)} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none" />
               </div>
             </div>
-            <button onClick={async () => { setIsSaving(true); try { const res = await fetch('/api/site-content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'admin-name', content: adminName }) }); if (!res.ok) throw new Error(); Swal.fire({title: 'Berhasil!', text: 'Profil admin diperbarui', icon: 'success', confirmButtonColor: '#059669'}); } catch { Swal.fire('Gagal!', 'Gagal menyimpan profil', 'error'); } finally { setIsSaving(false); } }} disabled={isSaving} className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-kulla-emerald-900 transition disabled:opacity-50 w-full justify-center">
+            <button 
+              onClick={() => handleSaveSingle('admin-name', adminName, 'Profil Admin')}
+              disabled={isSaving} 
+              className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-kulla-emerald-900 transition disabled:opacity-50 w-full justify-center"
+            >
               {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
               Simpan Profil
             </button>
@@ -446,7 +485,11 @@ export default function AdminSettingsPage() {
                 <input type="text" value={waNumber} onChange={e => setWaNumber(e.target.value)} placeholder="62818123116" className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none font-mono text-lg" />
               </div>
             </div>
-            <button onClick={async () => { setIsSaving(true); try { const res = await fetch('/api/site-content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'whatsapp-number', content: waNumber }) }); if (!res.ok) throw new Error(); Swal.fire({title: 'Berhasil!', text: 'Nomor WhatsApp diperbarui', icon: 'success', confirmButtonColor: '#059669'}); } catch { Swal.fire('Gagal!', 'Gagal menyimpan nomor WhatsApp', 'error'); } finally { setIsSaving(false); } }} disabled={isSaving} className="flex items-center gap-2 bg-[#25d366] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1ebe5d] transition disabled:opacity-50 w-full justify-center">
+            <button 
+              onClick={() => handleSaveSingle('whatsapp-number', waNumber, 'Nomor WhatsApp')}
+              disabled={isSaving} 
+              className="flex items-center gap-2 bg-[#25d366] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1ebe5d] transition disabled:opacity-50 w-full justify-center"
+            >
               {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
               Simpan Nomor
             </button>
@@ -469,7 +512,11 @@ export default function AdminSettingsPage() {
                 <input type="text" value={waGroupLink} onChange={e => setWaGroupLink(e.target.value)} placeholder="https://chat.whatsapp.com/..." className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none font-mono text-sm" />
               </div>
             </div>
-            <button onClick={async () => { setIsSaving(true); try { const res = await fetch('/api/site-content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'whatsapp_group_link', content: waGroupLink }) }); if (!res.ok) throw new Error(); Swal.fire({title: 'Berhasil!', text: 'Link Grup WhatsApp diperbarui', icon: 'success', confirmButtonColor: '#059669'}); } catch { Swal.fire('Gagal!', 'Gagal menyimpan link grup', 'error'); } finally { setIsSaving(false); } }} disabled={isSaving} className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-kulla-emerald-900 transition disabled:opacity-50 w-full justify-center">
+            <button 
+              onClick={() => handleSaveSingle('whatsapp_group_link', waGroupLink, 'Link Grup')}
+              disabled={isSaving} 
+              className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-kulla-emerald-900 transition disabled:opacity-50 w-full justify-center"
+            >
               {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
               Simpan Link Grup
             </button>
@@ -482,7 +529,7 @@ export default function AdminSettingsPage() {
         <div className="p-6 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
           <h2 className="text-xl font-bold text-gray-800">Media Sosial</h2>
           <button 
-            onClick={handleSaveSocial}
+            onClick={() => handleSaveSingle('social_links', socialLinks, 'Media Sosial')}
             disabled={isSaving}
             className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-kulla-emerald-900 transition disabled:opacity-50"
           >
@@ -529,7 +576,7 @@ export default function AdminSettingsPage() {
         <div className="p-6 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
           <h2 className="text-xl font-bold text-gray-800">Pengaturan Footer</h2>
           <button 
-            onClick={handleSaveFooterInfo}
+            onClick={() => handleSaveSingle('footer_info', footerInfo, 'Pengaturan Footer')}
             disabled={isSaving}
             className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-kulla-emerald-900 transition disabled:opacity-50"
           >
@@ -572,7 +619,7 @@ export default function AdminSettingsPage() {
         <div className="p-6 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
           <h2 className="text-xl font-bold text-gray-800">1. Best Seller (Main Slide Utama)</h2>
           <button 
-            onClick={handleSaveCurated}
+            onClick={() => handleSaveSingle('curated_section', curated, 'Koleksi Utama')}
             disabled={isSaving}
             className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-kulla-emerald-900 transition disabled:opacity-50"
           >
@@ -705,7 +752,7 @@ export default function AdminSettingsPage() {
         <div className="p-6 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
           <h2 className="text-xl font-bold text-gray-800">2. Pesona Kalimantan (Story Section)</h2>
           <button 
-            onClick={handleSavePesona}
+            onClick={() => handleSaveSingle('pesona_section', pesona, 'Pesona Kalimantan')}
             disabled={isSaving}
             className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-kulla-emerald-900 transition disabled:opacity-50"
           >
@@ -863,7 +910,7 @@ export default function AdminSettingsPage() {
         <div className="p-6 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
           <h2 className="text-xl font-bold text-gray-800">3. Promosi (WhatsApp Section)</h2>
           <button 
-            onClick={handleSaveWaGroup}
+            onClick={() => handleSaveSingle('whatsapp_group_section', waGroup, 'Promosi WhatsApp')}
             disabled={isSaving}
             className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-kulla-emerald-900 transition disabled:opacity-50"
           >

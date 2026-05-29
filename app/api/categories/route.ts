@@ -25,6 +25,21 @@ export async function POST(request: Request) {
     const category = await request.json();
     const { id, ...rest } = category;
 
+    // Check if we are trying to update a fixed category's name/slug
+    if (id) {
+      const { data: existing } = await supabase
+        .from('categories')
+        .select('is_fixed')
+        .eq('id', id)
+        .single();
+      
+      if (existing?.is_fixed) {
+        // Only allow updating non-critical fields if any, but name/slug should be protected
+        // For simplicity, block update if fixed
+        return NextResponse.json({ error: 'Kategori wajib tidak dapat diubah' }, { status: 403 });
+      }
+    }
+
     let result;
     const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
@@ -51,6 +66,17 @@ export async function DELETE(request: Request) {
     
     if (!id) return NextResponse.json({ error: 'ID is required' }, { status: 400 });
 
+    // Check if fixed
+    const { data: existing } = await supabase
+      .from('categories')
+      .select('is_fixed')
+      .eq('id', id)
+      .single();
+    
+    if (existing?.is_fixed) {
+      return NextResponse.json({ error: 'Kategori wajib tidak dapat dihapus' }, { status: 403 });
+    }
+
     const { error } = await supabase.from('categories').delete().eq('id', id);
     if (error) throw error;
 
@@ -59,3 +85,4 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+

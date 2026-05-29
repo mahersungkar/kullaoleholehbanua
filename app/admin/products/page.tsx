@@ -6,6 +6,7 @@ import { Plus, Edit, Trash2, Search, ArrowLeft, Upload, Loader2, X } from 'lucid
 import Image from 'next/image'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
+import { compressAndConvertToWebP } from '@/lib/image-utils'
 import Swal from 'sweetalert2'
 
 export default function AdminProductsPage() {
@@ -38,8 +39,10 @@ export default function AdminProductsPage() {
     promo_price: '',
     is_featured: false,
     seo_title: '',
-    seo_description: ''
+    seo_description: '',
+    video_url: ''
   })
+  const [hasVideo, setHasVideo] = useState(false)
 
   useEffect(() => {
     fetchData()
@@ -95,8 +98,10 @@ export default function AdminProductsPage() {
       promo_price: product.promo_price?.toString() || '',
       is_featured: product.is_featured || false,
       seo_title: product.seo_title || '',
-      seo_description: product.seo_description || ''
+      seo_description: product.seo_description || '',
+      video_url: product.video_url || ''
     })
+    setHasVideo(!!product.video_url)
     setView('form')
   }
 
@@ -115,20 +120,26 @@ export default function AdminProductsPage() {
       promo_price: '',
       is_featured: false,
       seo_title: '',
-      seo_description: ''
+      seo_description: '',
+      video_url: ''
     })
+    setHasVideo(false)
   }
+
 
   const uploadFile = async (file: File) => {
     setIsUploading(true)
+    const toastId = toast.loading('Mengoptimalkan & mengunggah gambar...')
     try {
-      const fileExt = file.name.split('.').pop()
-      const fileName = `${Math.random()}.${fileExt}`
+      // KOMPRESI OTOMATIS: Ke WebP & Di bawah 150KB
+      const optimizedFile = await compressAndConvertToWebP(file)
+      
+      const fileName = `${Math.random()}.${optimizedFile.name.split('.').pop()}`
       const filePath = `product-images/${fileName}`
 
       const { error: uploadError } = await supabase.storage
         .from('products')
-        .upload(filePath, file)
+        .upload(filePath, optimizedFile)
 
       if (uploadError) throw uploadError
 
@@ -137,9 +148,9 @@ export default function AdminProductsPage() {
         .getPublicUrl(filePath)
 
       setFormData({ ...formData, image_url: publicUrl })
-      toast.success('Gambar berhasil diunggah')
+      toast.success('Gambar berhasil diunggah', { id: toastId })
     } catch (error: any) {
-      toast.error('Gagal unggah gambar: ' + error.message)
+      toast.error('Gagal unggah gambar: ' + error.message, { id: toastId })
       console.error(error)
     } finally {
       setIsUploading(false)
@@ -200,7 +211,8 @@ export default function AdminProductsPage() {
         promo_price: formData.promo_price ? parseInt(formData.promo_price) : null,
         is_featured: formData.is_featured,
         seo_title: formData.seo_title,
-        seo_description: formData.seo_description
+        seo_description: formData.seo_description,
+        video_url: hasVideo ? formData.video_url : null
       }
 
       const { data: { session } } = await supabase.auth.getSession()
@@ -468,21 +480,48 @@ export default function AdminProductsPage() {
                     />
                     <label htmlFor="is_featured" className="text-sm font-bold text-gray-700 cursor-pointer text-kulla-emerald-900">Pasang sebagai Best Seller (Slide Utama)</label>
                   </div>
+
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      id="has_video"
+                      checked={hasVideo}
+                      onChange={e => setHasVideo(e.target.checked)}
+                      className="w-5 h-5 rounded border-gray-300 text-kulla-emerald-600 focus:ring-kulla-emerald-500 cursor-pointer"
+                    />
+                    <label htmlFor="has_video" className="text-sm font-bold text-gray-700 cursor-pointer text-kulla-emerald-900">Tambahkan Link Video (YouTube)</label>
+                  </div>
                 </div>
 
-                {formData.is_promo && (
-                  <div className="flex-1">
-                    <label className="block text-sm font-bold text-gray-700 mb-2">Harga Promo (Rp) *</label>
-                    <input
-                      type="number"
-                      required={formData.is_promo}
-                      value={formData.promo_price}
-                      onChange={e => setFormData({ ...formData, promo_price: e.target.value })}
-                      placeholder="Contoh: 125000"
-                      className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none"
-                    />
-                  </div>
-                )}
+                <div className="flex-1 space-y-4">
+                  {formData.is_promo && (
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">Harga Promo (Rp) *</label>
+                      <input
+                        type="number"
+                        required={formData.is_promo}
+                        value={formData.promo_price}
+                        onChange={e => setFormData({ ...formData, promo_price: e.target.value })}
+                        placeholder="Contoh: 125000"
+                        className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {hasVideo && (
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">Link Video YouTube *</label>
+                      <input
+                        type="url"
+                        required={hasVideo}
+                        value={formData.video_url}
+                        onChange={e => setFormData({ ...formData, video_url: e.target.value })}
+                        placeholder="https://www.youtube.com/watch?v=..."
+                        className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div>

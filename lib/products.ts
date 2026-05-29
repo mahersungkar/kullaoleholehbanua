@@ -15,12 +15,15 @@ export interface Product {
   images?: string[]
   seo_title?: string
   seo_description?: string
+  video_url?: string
 }
 
 export interface Category {
   id: string
   name: string
-  slug?: string
+  slug: string
+  parent_id?: string | null
+  image_url?: string | null
 }
 
 /**
@@ -29,14 +32,29 @@ export interface Category {
 export async function getProducts(): Promise<Product[]> {
   try {
     const isClient = typeof window !== 'undefined';
-    const baseUrl = isClient ? '' : (
-      process.env.NEXT_PUBLIC_SITE_URL || 
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
-    );
-    const res = await fetch(`${baseUrl}/api/products`, { cache: 'no-store' });
+    
+    if (!isClient) {
+      // SERVER SIDE: Direct database call
+      const { supabaseAdmin } = await import('@/lib/supabase-admin');
+      const { data, error } = await supabaseAdmin
+        .from('products')
+        .select('*, categories!category_id(name)')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      return (data || []).map(p => ({
+        ...p,
+        category: (p.categories as any)?.name || 'Uncategorized',
+        image: p.image_url
+      }));
+    }
+
+    // CLIENT SIDE: Fetch via API
+    const res = await fetch('/api/products', { cache: 'no-store' });
     if (!res.ok) return [];
     return await res.json();
   } catch (error) {
+    console.error('getProducts error:', error);
     return [];
   }
 }
@@ -60,14 +78,22 @@ export async function getProductById(id: string): Promise<Product | null> {
 export async function getAllCategories(): Promise<Category[]> {
   try {
     const isClient = typeof window !== 'undefined';
-    const baseUrl = isClient ? '' : (
-      process.env.NEXT_PUBLIC_SITE_URL || 
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
-    );
-    const res = await fetch(`${baseUrl}/api/categories`, { cache: 'no-store' });
+    
+    if (!isClient) {
+      const { supabaseAdmin } = await import('@/lib/supabase-admin');
+      const { data, error } = await supabaseAdmin
+        .from('categories')
+        .select('*')
+        .order('name');
+      if (error) throw error;
+      return data || [];
+    }
+
+    const res = await fetch('/api/categories', { cache: 'no-store' });
     if (!res.ok) return [];
     return await res.json();
   } catch (error) {
+    console.error('getAllCategories error:', error);
     return [];
   }
 }

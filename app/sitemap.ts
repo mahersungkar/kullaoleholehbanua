@@ -3,7 +3,7 @@ import { getProducts } from '@/lib/products'
 import { getArticles } from '@/lib/articles'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://kulla.vercel.app'
+  const baseUrl = 'https://kullaoleholehbanua.com'
 
   // Fetch data for dynamic routes
   const products = await getProducts()

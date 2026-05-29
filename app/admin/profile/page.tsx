@@ -44,19 +44,39 @@ export default function AdminProfilePage() {
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isSaving) return
+    
+    // Validasi Dasar
+    if (!formData.name || !formData.email) {
+      toast.error('Nama dan Email tidak boleh kosong')
+      return
+    }
+
     setIsSaving(true)
+    const toastId = toast.loading('Menghubungkan ke database...')
     
     try {
-      // 1. Update Auth User (Email)
+      // 1. CEK DUPLIKASI (Jika email berubah)
       if (formData.email !== user?.email) {
+        const { data: existing } = await supabase
+          .from('admin_profiles')
+          .select('id')
+          .eq('email', formData.email)
+          .maybeSingle()
+        
+        if (existing) {
+          throw new Error('Email ini sudah digunakan oleh admin lain')
+        }
+
+        // Jalankan Update Auth Email (Membutuhkan Verifikasi Inbox)
         const { error: authError } = await supabase.auth.updateUser({
           email: formData.email
         })
         if (authError) throw authError
-        toast.info('Email baru sedang diverifikasi. Silakan cek inbox email baru Anda.')
+        toast.info('Verifikasi dikirim ke email baru. Cek inbox Anda!', { duration: 5000 })
       }
 
-      // 2. Update metadata & admin_profiles table
+      // 2. UPDATE DATABASE (admin_profiles)
       const { error: profileError } = await supabase
         .from('admin_profiles')
         .upsert({
@@ -68,9 +88,21 @@ export default function AdminProfilePage() {
 
       if (profileError) throw profileError
 
-      toast.success('Profil berhasil diperbarui')
+      // 3. VERIFIKASI AKHIR: Ambil ulang data dari DB untuk memastikan
+      const { data: verifiedProfile } = await supabase
+        .from('admin_profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .single()
+
+      if (verifiedProfile) {
+        toast.success(`Profil "${verifiedProfile.name}" tersinkronisasi dengan database!`, { id: toastId })
+        // Update state lokal agar UI segar
+        setFormData(prev => ({ ...prev, name: verifiedProfile.name }))
+      }
+
     } catch (error: any) {
-      toast.error('Gagal memperbarui profil: ' + error.message)
+      toast.error(error.message || 'Gagal tersambung ke database', { id: toastId })
     } finally {
       setIsSaving(false)
     }

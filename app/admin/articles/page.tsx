@@ -5,6 +5,7 @@ import { getArticles, type Article } from '@/lib/articles'
 import { Plus, Edit, Trash2, Loader2, ArrowLeft, Upload, X } from 'lucide-react'
 import Image from 'next/image'
 import { toast } from 'sonner'
+import { compressAndConvertToWebP } from '@/lib/image-utils'
 import { supabase } from '@/lib/supabase'
 import Swal from 'sweetalert2'
 
@@ -71,16 +72,20 @@ export default function AdminArticlesPage() {
     })
   }
 
+
   const uploadFile = async (file: File) => {
     setIsUploading(true)
+    const toastId = toast.loading('Mengoptimalkan & mengunggah gambar...')
     try {
-      const fileExt = file.name.split('.').pop()
-      const fileName = `${Math.random()}.${fileExt}`
+      // KOMPRESI OTOMATIS: Ke WebP & Di bawah 150KB
+      const optimizedFile = await compressAndConvertToWebP(file)
+
+      const fileName = `${Math.random()}.${optimizedFile.name.split('.').pop()}`
       const filePath = `articles/${fileName}`
 
       const { error: uploadError } = await supabase.storage
         .from('articles')
-        .upload(filePath, file)
+        .upload(filePath, optimizedFile)
 
       if (uploadError) throw uploadError
 
@@ -89,9 +94,9 @@ export default function AdminArticlesPage() {
         .getPublicUrl(filePath)
 
       setFormData({ ...formData, image: publicUrl })
-      toast.success('Gambar berhasil diunggah')
+      toast.success('Gambar berhasil diunggah', { id: toastId })
     } catch (error: any) {
-      toast.error('Gagal unggah gambar: ' + error.message)
+      toast.error('Gagal unggah gambar: ' + error.message, { id: toastId })
       console.error(error)
     } finally {
       setIsUploading(false)

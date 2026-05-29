@@ -23,15 +23,28 @@ export interface PesonaSectionContent {
 export async function getSiteContent(key: string) {
   try {
     const isClient = typeof window !== 'undefined';
-    const baseUrl = isClient ? '' : (
-      process.env.NEXT_PUBLIC_SITE_URL || 
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
-    );
-    const res = await fetch(`${baseUrl}/api/site-content`, { cache: 'no-store' });
+    
+    if (!isClient) {
+      const { supabaseAdmin } = await import('@/lib/supabase-admin');
+      const { data, error } = await supabaseAdmin
+        .from('site_content')
+        .select('*');
+      if (error) throw error;
+      
+      const contentMap = (data || []).reduce((acc: any, item: any) => {
+        acc[item.key] = item.content;
+        return acc;
+      }, {});
+      
+      return contentMap[key] || null;
+    }
+
+    const res = await fetch('/api/site-content', { cache: 'no-store' });
     if (!res.ok) return null;
     const data = await res.json();
     return data[key] || null;
   } catch (error) {
+    console.error('getSiteContent error:', error);
     return null;
   }
 }
