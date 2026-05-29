@@ -103,7 +103,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       {/* Mobile Sidebar Drawer */}
       <aside 
         className={`lg:hidden fixed inset-y-0 left-0 z-[70] w-72 bg-kulla-emerald-900 text-white flex flex-col transition-transform duration-300 ease-in-out transform ${
-          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none invisible'
         }`}
       >
         <div className="absolute top-6 right-4 lg:hidden">
