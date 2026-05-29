@@ -247,7 +247,7 @@ export function Header() {
       {/* Mobile Drawer Panel */}
       <div
         className={`lg:hidden fixed top-0 right-0 bottom-0 z-50 w-[280px] max-w-[85vw] bg-white/95 backdrop-blur-md shadow-2xl border-l border-gray-100 flex flex-col p-6 transition-transform duration-300 ease-in-out ${
-          mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
+          mobileMenuOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none invisible'
         }`}
       >
         {/* Drawer Header */}
