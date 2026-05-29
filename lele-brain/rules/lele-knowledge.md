@@ -142,3 +142,9 @@ ext.config.mjs remotePatterns.
 - **Insight:** Flexbox items (such as horizontal category rows or filter chips using `overflow-x-auto`) will expand past their parent boundaries on small mobile viewports if the parent containers do not have explicit containment rules. By default, flex items have `min-width: auto`, allowing their content size to stretch their parent width instead of clipping/scrolling. Using a combination of `w-full max-w-full overflow-hidden` and `min-w-0` on the parent containers prevents layout expansion. In addition, adding a global `html, body { max-width: 100%; overflow-x: hidden; }` styling safeguard protects the mobile viewport from micro-overflow artifacts across all pages.
 - **Actionable Rule:** Always lock mobile viewport widths by applying horizontal overflow locks to the root html/body layouts. Ensure any horizontal scrolling element is wrapped in a flex parent that has `min-w-0` and `overflow-hidden` constraints to prevent viewport stretching.
 
+### [2026-05-30] Lesson: Hiding Off-Screen Translated Elements
+- **Context:** Mobile drawer layout translated to the right (`translate-x-full`) was still causing horizontal scroll capability on mobile devices.
+- **Insight:** When using CSS transitions with `translate-x` to slide elements off-screen, the elements are still technically present in the viewport rendering space. On certain mobile browsers, this causes the layout engine to allow horizontal swiping/dragging to reveal the hidden panel. Applying `invisible` and `pointer-events-none` when the menu is closed removes the element from rendering calculations and touch targets, preventing viewport overflow while allowing smooth CSS transitions to trigger.
+- **Actionable Rule:** Always hide off-screen menus using `invisible pointer-events-none` when they are closed to prevent mobile browsers from adding horizontal scrollbars.
+
+
