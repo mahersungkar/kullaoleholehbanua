@@ -145,6 +145,7 @@ ext.config.mjs remotePatterns.
 ### [2026-05-30] Lesson: Hiding Off-Screen Translated Elements
 - **Context:** Mobile drawer layout translated to the right (`translate-x-full`) was still causing horizontal scroll capability on mobile devices.
 - **Insight:** When using CSS transitions with `translate-x` to slide elements off-screen, the elements are still technically present in the viewport rendering space. On certain mobile browsers, this causes the layout engine to allow horizontal swiping/dragging to reveal the hidden panel. Applying `invisible` and `pointer-events-none` when the menu is closed removes the element from rendering calculations and touch targets, preventing viewport overflow while allowing smooth CSS transitions to trigger.
-- **Actionable Rule:** Always hide off-screen menus using `invisible pointer-events-none` when they are closed to prevent mobile browsers from adding horizontal scrollbars.
+- **Actionable Rule:** Always hide off-screen menus using `invisible pointer-events-none` when they are closed to prevent mobile browsers from adding horizontal scrollbars. Applies to both right-translating drawers (storefront header) and left-translating drawers (admin sidebar).
+
 
 
