@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next'
-import { getProducts } from '@/lib/products'
+import { getProducts, productUrl } from '@/lib/products'
 import { getArticles } from '@/lib/articles'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const articles = await getArticles()
 
   const productUrls = products.map((product) => ({
-    url: `${baseUrl}/product/${product.id}`,
+    url: `${baseUrl}${productUrl(product)}`,
     lastModified: new Date(),
     changeFrequency: 'weekly' as const,
     priority: 0.8,

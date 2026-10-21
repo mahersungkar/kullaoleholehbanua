@@ -8,7 +8,7 @@ import { CuratedSection } from '@/components/sections/curated'
 import { WhatsAppGroupSection } from '@/components/sections/whatsapp-group'
 
 import { ArticlesSection } from '@/components/sections/articles'
-import { getProducts } from '@/lib/products'
+import { getProducts, getAllCategories } from '@/lib/products'
 import { getBanners } from '@/lib/banners'
 import { getArticles } from '@/lib/articles'
 
@@ -17,8 +17,9 @@ import { getSiteContent } from '@/lib/site-content'
 export const dynamic = 'force-dynamic'
 
 export default async function Home() {
-  const [products, banners, curatedContent, pesonaContent, articles, waGroupLink, waGroupContent] = await Promise.all([
+  const [products, categories, banners, curatedContent, pesonaContent, articles, waGroupLink, waGroupContent] = await Promise.all([
     getProducts(),
+    getAllCategories(),
     getBanners(),
     getSiteContent('curated_section'),
     getSiteContent('pesona_section'),
@@ -30,7 +31,7 @@ export default async function Home() {
 
   return (
     <main className="min-h-screen bg-kulla-cream">
-      <Header />
+      <Header initialProducts={products} initialCategories={categories} />
       <HeroSection initialBanners={banners} />
       <CatalogSection initialProducts={products} />
 

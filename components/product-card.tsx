@@ -1,13 +1,12 @@
 'use client'
 
 import Image from 'next/image'
-import Link from 'next/link'
 import { ShoppingCart, Check } from 'lucide-react'
 import { useCart } from '@/context/cart-context'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { WHATSAPP_NUMBER } from '@/lib/whatsapp'
-import type { Product } from '@/lib/products'
+import { productUrl, type Product } from '@/lib/products'
 
 interface ProductCardProps {
   product: Product
@@ -16,8 +15,6 @@ interface ProductCardProps {
 export function ProductCard({ product }: ProductCardProps) {
   const [isAdded, setIsAdded] = useState(false)
   const { addToCart } = useCart()
-
-  const router = useRouter()
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -33,15 +30,11 @@ export function ProductCard({ product }: ProductCardProps) {
     setTimeout(() => setIsAdded(false), 2000)
   }
 
-  const handleCardClick = () => {
-    router.push(`/product/${product.id}`)
-  }
-
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Halo KULLA, saya tertarik dengan ${product.name}`)}`
 
   return (
-    <div 
-      onClick={handleCardClick}
+    <Link
+      href={productUrl(product)}
       className="bg-white rounded-2xl overflow-hidden product-card-hover h-full flex flex-col cursor-pointer group"
     >
       {/* Image */}
@@ -51,15 +44,14 @@ export function ProductCard({ product }: ProductCardProps) {
           alt={product.name}
           fill
           className="object-cover product-card-img"
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+          sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 25vw"
         />
-        {(product.badge || product.is_promo) && (
+        {/* Label promosi saja (Promo / badge); kategori tampil di bawah foto */}
+        {(product.is_promo || product.badge) && (
           <span className={`absolute top-3 right-3 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider z-10 ${
             product.is_promo
               ? 'bg-red-600 text-white shadow-lg'
-              : product.badge === 'Terlaris'
-                ? 'bg-kulla-gold-500 text-kulla-emerald-900'
-                : 'bg-kulla-emerald-800 text-white'
+              : 'bg-kulla-emerald-800 text-white'
           }`}>
             {product.is_promo ? 'Promo %' : product.badge}
           </span>
@@ -68,9 +60,11 @@ export function ProductCard({ product }: ProductCardProps) {
 
       {/* Content */}
       <div className="p-5 flex flex-col flex-grow">
-        <p className="text-[11px] font-semibold text-kulla-emerald-600 mb-1.5 uppercase tracking-wider">
-          {product.category}
-        </p>
+        {product.category && product.category !== 'Uncategorized' && (
+          <p className="text-[11px] font-semibold text-kulla-emerald-600 mb-1.5 uppercase tracking-wider">
+            {product.category}
+          </p>
+        )}
         <h3 className="font-display font-semibold text-base text-kulla-emerald-900 line-clamp-2 mb-2 leading-snug group-hover:text-kulla-gold-600 transition-colors">
           {product.name}
         </h3>
@@ -79,10 +73,10 @@ export function ProductCard({ product }: ProductCardProps) {
         </p>
 
         {/* Price */}
-        <div className="flex flex-wrap items-center gap-2 mb-4">
+        <div className="flex flex-wrap items-center gap-2 mb-4 _priceComponent_1dnvn_14">
           {product.is_promo && product.promo_price ? (
             <>
-              <p className="font-display font-bold text-xl text-kulla-gold-600">
+              <p className="font-display font-bold text-xl text-kulla-gold-600 _mainPrice_1dnvn_52">
                 Rp {product.promo_price.toLocaleString('id-ID')}
               </p>
               <p className="text-xs text-gray-400 line-through">
@@ -90,7 +84,7 @@ export function ProductCard({ product }: ProductCardProps) {
               </p>
             </>
           ) : (
-            <p className="font-display font-bold text-xl text-kulla-gold-600">
+            <p className="font-display font-bold text-xl text-kulla-gold-600 _mainPrice_1dnvn_52">
               Rp {product.price.toLocaleString('id-ID')}
             </p>
           )}
@@ -126,6 +120,6 @@ export function ProductCard({ product }: ProductCardProps) {
           </button>
         </div>
       </div>
-    </div>
+    </Link>
   )
 }

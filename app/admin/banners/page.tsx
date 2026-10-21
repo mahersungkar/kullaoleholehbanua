@@ -192,18 +192,13 @@ export default function AdminBannersPage() {
       const result = await res.json()
       if (!res.ok) throw new Error(result.error || 'Gagal menyimpan ke database')
 
-      await Swal.fire({
-        title: 'Berhasil!',
-        text: editId ? 'Banner berhasil diperbarui.' : 'Banner baru berhasil ditambahkan.',
-        icon: 'success',
-        confirmButtonColor: '#059669'
-      })
+      toast.success(editId ? 'Banner berhasil diperbarui.' : 'Banner baru berhasil ditambahkan.')
       
       setView('list')
       resetForm()
       fetchBanners()
     } catch (error: any) {
-      Swal.fire('Gagal!', error.message, 'error')
+      toast.error(error.message)
     } finally {
       setIsSaving(false)
     }
@@ -251,15 +246,10 @@ export default function AdminBannersPage() {
       })
       if (!res.ok) throw new Error()
       
-      await Swal.fire({
-        title: 'Terhapus!',
-        text: 'Banner telah dihapus.',
-        icon: 'success',
-        confirmButtonColor: '#059669'
-      })
+      toast.success('Banner telah dihapus.')
       fetchBanners()
     } catch {
-      Swal.fire('Gagal!', 'Gagal menghapus banner', 'error')
+      toast.error('Gagal menghapus banner')
     }
   }
 

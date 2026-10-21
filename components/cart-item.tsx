@@ -34,9 +34,11 @@ export function CartItemComponent({ item }: CartItemComponentProps) {
         <h3 className="font-display font-semibold text-sm text-kulla-emerald-900 mb-1 truncate">
           {item.name}
         </h3>
-        <p className="font-bold text-base text-kulla-gold-600">
-          Rp {item.price.toLocaleString('id-ID')}
-        </p>
+        <div className="_priceComponent_1dnvn_14 cart-item-price">
+          <p className="font-bold text-base text-kulla-gold-600 _mainPrice_1dnvn_52">
+            Rp {item.price.toLocaleString('id-ID')}
+          </p>
+        </div>
       </div>
 
       {/* Quantity & Actions */}
@@ -63,11 +65,14 @@ export function CartItemComponent({ item }: CartItemComponentProps) {
         </div>
 
         {/* Subtotal */}
-        <p className="text-xs text-gray-500">
-          Subtotal: <span className="font-bold text-kulla-gold-600">
-            Rp {(item.price * item.quantity).toLocaleString('id-ID')}
+        <div className="text-xs text-gray-500 flex items-center gap-1">
+          <span>Subtotal:</span>
+          <span className="_priceComponent_1dnvn_14 cart-item-price">
+            <span className="font-bold text-kulla-gold-600 _mainPrice_1dnvn_52">
+              Rp {(item.price * item.quantity).toLocaleString('id-ID')}
+            </span>
           </span>
-        </p>
+        </div>
 
         {/* Delete */}
         <button

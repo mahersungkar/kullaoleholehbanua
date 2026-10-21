@@ -8,6 +8,7 @@ export async function GET() {
     const { data, error } = await supabase
       .from('categories')
       .select('*')
+      .order('position', { ascending: true })
       .order('name', { ascending: true });
 
     if (error) throw error;

@@ -26,7 +26,7 @@
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-4: oklch(0% 0 0);
   --chart-5: oklch(0.769 0.188 70.08);
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
@@ -37,6 +37,18 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* Price Typography (Adidas-style) */
+  --tagprice-regular-onlight-typography-price: #000000;
+  --tagprice-regular-onlight-typography-text-family: 'AdihausDIN', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --tagprice-regular-onlight-typography-text-size: 1.25rem;
+  --tagprice-regular-onlight-typography-text-style: normal;
+  --tagprice-regular-onlight-typography-text-weight: 700;
+  --tagprice-regular-onlight-typography-text-letterspacing: 0px;
+  --tagprice-regular-onlight-typography-text-lineheight: 1.25;
+  --tagprice-regular-onlight-typography-text-decoration: none;
+  --tagprice-regular-onlight-typography-text-case: none;
+  --tagprice-sale-onlight-spacing-gap-price-to-discount: 0.5rem;
 }
 
 .dark {
@@ -75,8 +87,9 @@
 }
 
 @theme inline {
-  --font-sans: 'Geist', 'Geist Fallback';
+  --font-sans: 'AdihausDIN', 'Adihaus', 'DIN Alternate', var(--font-sans), sans-serif;
   --font-mono: 'Geist Mono', 'Geist Mono Fallback';
+  --font-display: 'Adineue PRO', 'Adineue', 'ITC Avant Garde Gothic', var(--font-display), sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -119,7 +132,56 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    line-height: 1.2;
+  }
+}
+
+/* ——— Price Component Styling Override ——— */
+._priceComponent_1dnvn_14 ._mainPrice_1dnvn_52 {
+  color: var(--tagprice-regular-onlight-typography-price) !important;
+  font-family: var(--tagprice-regular-onlight-typography-text-family), Helvetica, Arial, sans-serif;
+  font-size: var(--tagprice-regular-onlight-typography-text-size);
+  font-style: var(--tagprice-regular-onlight-typography-text-style);
+  font-weight: var(--tagprice-regular-onlight-typography-text-weight);
+  letter-spacing: var(--tagprice-regular-onlight-typography-text-letterspacing);
+  line-height: var(--tagprice-regular-onlight-typography-text-lineheight);
+  text-decoration: var(--tagprice-regular-onlight-typography-text-decoration);
+  text-transform: var(--tagprice-regular-onlight-typography-text-case);
+  gap: var(--tagprice-sale-onlight-spacing-gap-price-to-discount);
+}
+
+/* Allow overriding text-size dynamically depending on container context */
+._priceComponent_1dnvn_14 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tagprice-sale-onlight-spacing-gap-price-to-discount);
+}
+
+/* Detail page specific price sizing override */
+.detail-price-container {
+  --tagprice-regular-onlight-typography-text-size: clamp(1.875rem, 4vw, 2.25rem);
+}
+
+/* Sticky footer price specific styling override */
+.sticky-price-container {
+  --tagprice-regular-onlight-typography-text-size: 0.875rem !important;
+}
+
+/* Cart item specific price sizing override */
+.cart-item-price {
+  --tagprice-regular-onlight-typography-text-size: 1rem !important;
+}
+
+/* Cart summary total price sizing override */
+.cart-total-price {
+  --tagprice-regular-onlight-typography-text-size: 1.5rem !important;
 }

@@ -9,6 +9,7 @@ import { useState, useMemo } from 'react'
 import { ArrowLeft, Trash2, Plus, Minus, Store, ChevronRight, Loader2, ShoppingBag } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
+import { productUrl } from '@/lib/products'
 
 export default function CartPage() {
   const { items, updateQuantity, removeFromCart, clearCart } = useCart()
@@ -209,25 +210,32 @@ export default function CartPage() {
                         />
                         
                         {/* Image */}
-                        <Link href={`/product/${item.id}`} className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-gray-50 border border-gray-100 flex-shrink-0 block hover:ring-2 hover:ring-kulla-gold-500 transition-all">
+                        <Link href={productUrl(item)} className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-gray-50 border border-gray-100 flex-shrink-0 block hover:ring-2 hover:ring-kulla-gold-500 transition-all">
                           <Image src={item.image} alt={item.name} fill className="object-cover group-hover:scale-110 transition-transform duration-500" />
                         </Link>
 
                         {/* Info */}
                         <div className="flex-grow min-w-0">
-                          <Link href={`/product/${item.id}`}>
+                          <Link href={productUrl(item)}>
                             <h3 className="font-bold text-sm sm:text-base text-kulla-emerald-900 line-clamp-2 leading-tight mb-1 hover:text-kulla-gold-600 transition-colors">
                               {item.name}
                             </h3>
                           </Link>
-                          <p className="text-xs text-kulla-gold-600 font-bold mb-2">
-                            Rp {item.price.toLocaleString('id-ID')}
-                          </p>
+                          <div className="_priceComponent_1dnvn_14 cart-item-price mb-2">
+                            <p className="text-xs text-kulla-gold-600 font-bold _mainPrice_1dnvn_52">
+                              Rp {item.price.toLocaleString('id-ID')}
+                            </p>
+                          </div>
                           
                           {/* Subtotal Mobile */}
-                          <p className="sm:hidden text-xs font-bold text-kulla-emerald-900">
-                            Subtotal: Rp {(item.price * item.quantity).toLocaleString('id-ID')}
-                          </p>
+                          <div className="sm:hidden text-xs font-bold text-kulla-emerald-900 flex items-center gap-1">
+                            <span>Subtotal:</span>
+                            <span className="_priceComponent_1dnvn_14 cart-item-price">
+                              <span className="font-bold text-kulla-gold-600 _mainPrice_1dnvn_52">
+                                Rp {(item.price * item.quantity).toLocaleString('id-ID')}
+                              </span>
+                            </span>
+                          </div>
                         </div>
 
                         {/* Quantity & Delete */}
@@ -304,13 +312,17 @@ export default function CartPage() {
               <div className="space-y-3 pt-6 border-t border-gray-100">
                 <div className="flex justify-between text-sm text-gray-500 font-medium">
                   <span>Subtotal ({selectedIds.size} barang)</span>
-                  <span>Rp {selectedTotal.toLocaleString('id-ID')}</span>
+                  <span className="_priceComponent_1dnvn_14 cart-item-price">
+                    <span className="_mainPrice_1dnvn_52">Rp {selectedTotal.toLocaleString('id-ID')}</span>
+                  </span>
                 </div>
                 <div className="flex justify-between items-center pt-4 border-t border-gray-100">
                   <span className="font-bold text-kulla-emerald-900">Total Harga</span>
-                  <span className="font-display font-black text-2xl text-kulla-gold-600">
-                    Rp {selectedTotal.toLocaleString('id-ID')}
-                  </span>
+                  <div className="_priceComponent_1dnvn_14 cart-total-price">
+                    <span className="font-display font-black text-2xl text-kulla-gold-600 _mainPrice_1dnvn_52">
+                      Rp {selectedTotal.toLocaleString('id-ID')}
+                    </span>
+                  </div>
                 </div>
               </div>
 

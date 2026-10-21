@@ -53,6 +53,8 @@ export default function AdminSettingsPage() {
     img_left: '',
     img_right: ''
   })
+  // Keunggulan yang tampil di halaman detail produk (satu per baris)
+  const [productHighlights, setProductHighlights] = useState('')
   const [footerInfo, setFooterInfo] = useState({
     description: '',
     address_bandara: '',
@@ -89,6 +91,7 @@ export default function AdminSettingsPage() {
       if (data.whatsapp_group_section) setWaGroup(data.whatsapp_group_section)
       if (data.footer_info) setFooterInfo(data.footer_info)
       if (data.product_badges) setBadges(data.product_badges)
+      if (Array.isArray(data.product_highlights)) setProductHighlights(data.product_highlights.join('\n'))
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Unknown error'
       toast.error('Gagal mengambil pengaturan: ' + msg)
@@ -141,6 +144,8 @@ export default function AdminSettingsPage() {
     }
   }
 
+  const highlightsToArray = (text: string) => text.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+
   const handleSaveAll = async () => {
     setIsSaving(true)
     const toastId = toast.loading('Sedang menyimpan seluruh pengaturan...')
@@ -157,7 +162,8 @@ export default function AdminSettingsPage() {
         { key: 'whatsapp_group_section', content: waGroup },
         { key: 'social_links', content: socialLinks },
         { key: 'footer_info', content: footerInfo },
-        { key: 'product_badges', content: badges }
+        { key: 'product_badges', content: badges },
+        { key: 'product_highlights', content: highlightsToArray(productHighlights) }
       ]
 
       const res = await fetch('/api/site-content', {
@@ -174,18 +180,9 @@ export default function AdminSettingsPage() {
         throw new Error(errData.error || 'Gagal memperbarui pengaturan')
       }
 
-      toast.success('Semua pengaturan berhasil disinkronkan!', { id: toastId })
-      
-      Swal.fire({
-        title: 'Berhasil!',
-        text: 'Website sudah menggunakan konfigurasi terbaru.',
-        icon: 'success',
-        confirmButtonColor: '#059669',
-        timer: 2000
-      })
+      toast.success('Semua pengaturan berhasil disimpan', { id: toastId })
     } catch (error: any) {
       toast.error(error.message || 'Gagal menyimpan', { id: toastId })
-      Swal.fire('Gagal!', error.message || 'Terjadi kesalahan sistem', 'error')
     } finally {
       setIsSaving(false)
     }
@@ -204,16 +201,9 @@ export default function AdminSettingsPage() {
         body: JSON.stringify({ key: 'curated_section', content: curated })
       })
       if (!res.ok) throw new Error('Gagal ke server')
-      Swal.fire({
-        title: 'Berhasil!',
-        text: 'Koleksi Utama diperbarui.',
-        icon: 'success',
-        confirmButtonColor: '#059669',
-        timer: 1500,
-        showConfirmButton: false
-      })
+      toast.success('Koleksi Utama diperbarui.')
     } catch (error: any) {
-      Swal.fire('Gagal!', 'Gagal simpan koleksi', 'error')
+      toast.error('Gagal simpan koleksi')
     } finally {
       setIsSaving(false)
     }
@@ -232,16 +222,9 @@ export default function AdminSettingsPage() {
         body: JSON.stringify({ key: 'pesona_section', content: pesona })
       })
       if (!res.ok) throw new Error('Gagal ke server')
-      Swal.fire({
-        title: 'Berhasil!',
-        text: 'Pesona Kalimantan diperbarui.',
-        icon: 'success',
-        confirmButtonColor: '#059669',
-        timer: 1500,
-        showConfirmButton: false
-      })
+      toast.success('Pesona Kalimantan diperbarui.')
     } catch (error: any) {
-      Swal.fire('Gagal!', 'Gagal simpan pesona', 'error')
+      toast.error('Gagal simpan pesona')
     } finally {
       setIsSaving(false)
     }
@@ -260,16 +243,9 @@ export default function AdminSettingsPage() {
         body: JSON.stringify({ key: 'whatsapp_group_section', content: waGroup })
       })
       if (!res.ok) throw new Error('Gagal ke server')
-      Swal.fire({
-        title: 'Berhasil!',
-        text: 'Promosi WhatsApp diperbarui.',
-        icon: 'success',
-        confirmButtonColor: '#059669',
-        timer: 1500,
-        showConfirmButton: false
-      })
+      toast.success('Promosi WhatsApp diperbarui.')
     } catch (error: any) {
-      Swal.fire('Gagal!', 'Gagal simpan promosi', 'error')
+      toast.error('Gagal simpan promosi')
     } finally {
       setIsSaving(false)
     }
@@ -288,16 +264,9 @@ export default function AdminSettingsPage() {
         body: JSON.stringify({ key: 'social_links', content: socialLinks })
       })
       if (!res.ok) throw new Error('Gagal ke server')
-      Swal.fire({
-        title: 'Berhasil!',
-        text: 'Link Media Sosial diperbarui.',
-        icon: 'success',
-        confirmButtonColor: '#059669',
-        timer: 1500,
-        showConfirmButton: false
-      })
+      toast.success('Link Media Sosial diperbarui.')
     } catch (error: any) {
-      Swal.fire('Gagal!', 'Gagal simpan media sosial', 'error')
+      toast.error('Gagal simpan media sosial')
     } finally {
       setIsSaving(false)
     }
@@ -316,16 +285,9 @@ export default function AdminSettingsPage() {
         body: JSON.stringify({ key: 'footer_info', content: footerInfo })
       })
       if (!res.ok) throw new Error('Gagal ke server')
-      Swal.fire({
-        title: 'Berhasil!',
-        text: 'Pengaturan Footer diperbarui.',
-        icon: 'success',
-        confirmButtonColor: '#059669',
-        timer: 1500,
-        showConfirmButton: false
-      })
+      toast.success('Pengaturan Footer diperbarui.')
     } catch (error: any) {
-      Swal.fire('Gagal!', 'Gagal simpan footer', 'error')
+      toast.error('Gagal simpan footer')
     } finally {
       setIsSaving(false)
     }
@@ -611,6 +573,31 @@ export default function AdminSettingsPage() {
               />
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* SECTION: PRODUCT DETAIL HIGHLIGHTS */}
+      <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="p-6 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+          <h2 className="text-xl font-bold text-gray-800">Keunggulan di Halaman Detail Produk</h2>
+          <button 
+            onClick={() => handleSaveSingle('product_highlights', highlightsToArray(productHighlights), 'Keunggulan Produk')}
+            disabled={isSaving}
+            className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-kulla-emerald-900 transition disabled:opacity-50"
+          >
+            {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
+            Simpan Perubahan
+          </button>
+        </div>
+        <div className="p-8 space-y-2">
+          <label className="block text-sm font-bold text-gray-700">Daftar Keunggulan (satu per baris)</label>
+          <p className="text-xs text-gray-500">Tampil dengan ikon centang di bawah deskripsi setiap produk. Kosongkan untuk menyembunyikan.</p>
+          <textarea 
+            value={productHighlights}
+            onChange={e => setProductHighlights(e.target.value)}
+            placeholder={'Produk original dan bergaransi\nPengiriman cepat ke seluruh Indonesia'}
+            className="w-full h-28 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none resize-none"
+          />
         </div>
       </div>
 

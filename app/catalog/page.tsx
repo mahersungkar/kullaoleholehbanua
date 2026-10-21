@@ -1,7 +1,7 @@
 import { Header } from '@/components/header'
 import { Footer } from '@/components/footer'
 import { ProductCard } from '@/components/product-card'
-import { getProducts, getAllCategories, type Product } from '@/lib/products'
+import { getProducts, getAllCategories, sortMainCategories, categoryWithChildrenIds, type Product } from '@/lib/products'
 import Link from 'next/link'
 import { ChevronRight, Search } from 'lucide-react'
 import { Metadata } from 'next'
@@ -47,29 +47,27 @@ function getFilteredProducts(products: Product[], allCategories: any[], category
     const targetCategory = allCategories.find(c => c.slug.toLowerCase() === categorySlug.toLowerCase())
     
     if (targetCategory) {
-      // Dapatkan ID kategori target dan semua sub-kategorinya
-      const categoryIds = [targetCategory.id]
-      
-      // Ambil sub-kategori level 1
-      const subCats = allCategories.filter(c => c.parent_id === targetCategory.id)
-      subCats.forEach(sc => {
-        categoryIds.push(sc.id)
-        // Jika ada sub-sub kategori (optional, tapi bagus buat masa depan)
-        const subSubCats = allCategories.filter(c => c.parent_id === sc.id)
-        subSubCats.forEach(ssc => categoryIds.push(ssc.id))
-      })
+      // ID kategori target beserta semua sub kategorinya
+      const categoryIds = categoryWithChildrenIds(allCategories, targetCategory.id)
 
-      // Filter produk berdasarkan category_id yang cocok (atau nama kategori untuk fallback)
       filtered = filtered.filter(p => {
-        // Coba cocokan dengan category_id jika ada
+        // 1. Coba cocokkan dengan category_id jika ada
         if (p.category_id && categoryIds.includes(p.category_id)) return true
         
-        // Fallback: Cocokan dengan nama kategori
+        // 2. Cocokkan dengan nama kategori
         const categoryNames = categoryIds.map(id => {
           const cat = allCategories.find(c => c.id === id)
           return cat?.name.toLowerCase()
         })
-        return categoryNames.includes(p.category.toLowerCase())
+        if (categoryNames.includes(p.category.toLowerCase())) return true
+
+        // 3. Kompatibilitas data lama: badge dulu dipakai sebagai sub kategori
+        //    (aman dihapus setelah scripts/migrate-badge-to-subcategory.mjs dijalankan)
+        if (p.badge) {
+          return categoryNames.includes(p.badge.toLowerCase())
+        }
+
+        return false
       })
     } else {
       // Fallback jika slug tidak ditemukan di database
@@ -117,13 +115,30 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const searchQuery = params.q
   const sortBy = params.sort || 'default'
   
-  const allProducts = await getProducts()
-  const allCategories = await getAllCategories()
+  const [allProducts, allCategories] = await Promise.all([
+    getProducts(),
+    getAllCategories(),
+  ])
   const displayedProducts = getFilteredProducts(allProducts, allCategories, categoryFilter, searchQuery, sortBy)
   
   // Find current category for title
   const currentCategory = allCategories.find(c => c.slug === categoryFilter)
   const pageTitle = currentCategory ? currentCategory.name : (categoryFilter ? (TITLE_MAP[categoryFilter] || `Kategori: ${categoryFilter}`) : 'Semua Katalog Produk')
+
+  // Urutan kategori sama dengan menu header
+  const mainCategories = sortMainCategories(allCategories)
+  const activeMain = currentCategory
+    ? (currentCategory.parent_id ? allCategories.find(c => c.id === currentCategory.parent_id) : currentCategory)
+    : undefined
+  const activeSubs = activeMain ? allCategories.filter(c => c.parent_id === activeMain.id) : []
+  const categoryHref = (slug?: string) => {
+    const p = new URLSearchParams()
+    if (slug) p.set('category', slug)
+    if (searchQuery) p.set('q', searchQuery)
+    if (sortBy !== 'default') p.set('sort', sortBy)
+    const qs = p.toString()
+    return qs ? `/catalog?${qs}` : '/catalog'
+  }
 
   // Helper untuk build URL filter
   const getFilterUrl = (cat?: string, sort?: string) => {
@@ -139,7 +154,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
   return (
     <main className="min-h-screen bg-kulla-cream flex flex-col pt-[72px]">
-      <Header />
+      <Header initialProducts={allProducts} initialCategories={allCategories} />
 
       {/* Page Header */}
       <div className="bg-kulla-emerald-900 py-8 sm:py-12 relative overflow-hidden">
@@ -154,10 +169,16 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             <Link href="/" className="hover:text-white transition">Beranda</Link>
             <ChevronRight size={14} />
             <Link href="/catalog" className="hover:text-white transition">Katalog</Link>
+            {activeMain && currentCategory?.parent_id && (
+              <>
+                <ChevronRight size={14} />
+                <Link href={categoryHref(activeMain.slug)} className="hover:text-white transition">{activeMain.name}</Link>
+              </>
+            )}
             {categoryFilter && (
               <>
                 <ChevronRight size={14} />
-                <span className="text-kulla-gold-400 capitalize">{categoryFilter}</span>
+                <span className="text-kulla-gold-400">{currentCategory?.name || categoryFilter}</span>
               </>
             )}
           </div>
@@ -202,7 +223,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             <div className="flex flex-col gap-3 w-full sm:w-auto min-w-0">
               <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-1 w-full">
                 <Link
-                  href={`/catalog${searchQuery ? `?q=${searchQuery}` : ''}${sortBy !== 'default' ? `&sort=${sortBy}` : ''}`}
+                  href={categoryHref()}
                   className={`flex-shrink-0 px-6 py-2.5 rounded-full text-sm font-bold transition-all ${
                     !categoryFilter 
                       ? 'bg-kulla-emerald-800 text-white shadow-md' 
@@ -211,12 +232,12 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                 >
                   Semua
                 </Link>
-                {allCategories.filter(c => !c.parent_id).map((cat) => (
+                {mainCategories.map((cat) => (
                   <Link
                     key={cat.id}
-                    href={`/catalog?category=${cat.slug}${searchQuery ? `&q=${searchQuery}` : ''}${sortBy !== 'default' ? `&sort=${sortBy}` : ''}`}
+                    href={categoryHref(cat.slug)}
                     className={`flex-shrink-0 px-6 py-2.5 rounded-full text-sm font-bold transition-all ${
-                      categoryFilter === cat.slug || allCategories.find(c => c.slug === categoryFilter)?.parent_id === cat.id
+                      activeMain?.id === cat.id
                         ? 'bg-kulla-emerald-800 text-white shadow-md' 
                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                     }`}
@@ -225,6 +246,35 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                   </Link>
                 ))}
               </div>
+
+              {/* Sub kategori dari kategori yang sedang dipilih */}
+              {activeMain && activeSubs.length > 0 && (
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 w-full">
+                  <Link
+                    href={categoryHref(activeMain.slug)}
+                    className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                      currentCategory?.id === activeMain.id
+                        ? 'border-kulla-emerald-800 text-kulla-emerald-800 bg-kulla-emerald-50'
+                        : 'border-gray-200 text-gray-500 hover:border-gray-400'
+                    }`}
+                  >
+                    Semua {activeMain.name}
+                  </Link>
+                  {activeSubs.map((sub) => (
+                    <Link
+                      key={sub.id}
+                      href={categoryHref(sub.slug)}
+                      className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                        currentCategory?.id === sub.id
+                          ? 'border-kulla-emerald-800 text-kulla-emerald-800 bg-kulla-emerald-50'
+                          : 'border-gray-200 text-gray-500 hover:border-gray-400'
+                      }`}
+                    >
+                      {sub.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Sort Dropdown */}

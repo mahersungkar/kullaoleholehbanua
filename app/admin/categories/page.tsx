@@ -38,6 +38,7 @@ interface Category {
   id: string;
   name: string;
   slug: string;
+  position?: number;
   parent_id: string | null;
   is_fixed: boolean;
   created_at?: string;
@@ -53,7 +54,7 @@ export default function AdminCategoriesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [modalMode, setModalMode] = useState<'add' | 'edit' | 'sub'>('add')
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)
-  const [formData, setFormData] = useState({ name: '', slug: '', parent_id: null as string | null })
+  const [formData, setFormData] = useState({ name: '', slug: '', position: 0, parent_id: null as string | null })
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
@@ -66,7 +67,8 @@ export default function AdminCategoriesPage() {
       const { data, error } = await supabase
         .from('categories')
         .select('*')
-        .order('name')
+        .order('position', { ascending: true })
+        .order('name', { ascending: true })
       if (error) throw error
       setCategories(data || [])
     } catch (error: any) {
@@ -91,13 +93,13 @@ export default function AdminCategoriesPage() {
     setModalMode(mode)
     if (mode === 'edit' && category) {
       setSelectedCategory(category)
-      setFormData({ name: category.name, slug: category.slug, parent_id: category.parent_id })
+      setFormData({ name: category.name, slug: category.slug, position: category.position || 0, parent_id: category.parent_id })
     } else if (mode === 'sub' && category) {
       setSelectedCategory(category)
-      setFormData({ name: '', slug: '', parent_id: category.id })
+      setFormData({ name: '', slug: '', position: 0, parent_id: category.id })
     } else {
       setSelectedCategory(null)
-      setFormData({ name: '', slug: '', parent_id: null })
+      setFormData({ name: '', slug: '', position: 0, parent_id: null })
     }
     setIsModalOpen(true)
   }
@@ -113,6 +115,7 @@ export default function AdminCategoriesPage() {
       const payload = {
         name: formData.name,
         slug: formData.slug || generateSlug(formData.name),
+        position: Number(formData.position || 0),
         parent_id: formData.parent_id
       }
 
@@ -216,7 +219,11 @@ export default function AdminCategoriesPage() {
               </div>
             </div>
           </td>
-          <td className="p-4 text-gray-500 font-mono text-sm">{node.slug}</td>
+          <td className="p-4">
+            <span className="bg-gray-100 text-gray-700 font-medium px-2 py-1 rounded text-xs">
+              {node.position || 0}
+            </span>
+          </td>
           <td className="p-4 text-right pr-6">
             <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
               {!node.is_fixed && (
@@ -306,7 +313,7 @@ export default function AdminCategoriesPage() {
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
                   <th className="p-4 pl-6 font-semibold">Nama Kategori</th>
-                  <th className="p-4 font-semibold">Slug</th>
+                  <th className="p-4 font-semibold">Posisi</th>
                   <th className="p-4 text-right pr-6 font-semibold">Aksi</th>
                 </tr>
               </thead>
@@ -349,16 +356,18 @@ export default function AdminCategoriesPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="slug" className="text-gray-700 font-medium">Slug (URL)</Label>
+              <Label htmlFor="position" className="text-gray-700 font-medium">Urutan Tampilan (Posisi)</Label>
               <Input
-                id="slug"
-                value={formData.slug}
-                onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                placeholder="keripik-pisang"
-                className="rounded-xl border-gray-200 focus:ring-kulla-emerald-500 h-12 font-mono text-sm"
+                id="position"
+                type="number"
+                value={formData.position}
+                onChange={(e) => setFormData({ ...formData, position: parseInt(e.target.value) || 0 })}
+                placeholder="0"
+                min="0"
+                className="rounded-xl border-gray-200 focus:ring-kulla-emerald-500 h-12"
                 required
               />
-              <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Slug akan digunakan di URL produk</p>
+              <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Semakin kecil angkanya, semakin tinggi urutannya (mulai dari 0)</p>
             </div>
             <DialogFooter className="pt-4">
               <Button 

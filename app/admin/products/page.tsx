@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { getProducts, getAllCategories, type Product } from '@/lib/products'
-import { Plus, Edit, Trash2, Search, ArrowLeft, Upload, Loader2, X } from 'lucide-react'
+import { Plus, Edit, Trash2, Search, ArrowLeft, Upload, Loader2, X, Check, PencilLine } from 'lucide-react'
 import Image from 'next/image'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
@@ -24,6 +24,7 @@ export default function AdminProductsPage() {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('')
+  const [selectedMainCategory, setSelectedMainCategory] = useState('')
 
   // Form State
   const [formData, setFormData] = useState({
@@ -38,11 +39,33 @@ export default function AdminProductsPage() {
     is_promo: false,
     promo_price: '',
     is_featured: false,
-    seo_title: '',
-    seo_description: '',
     video_url: ''
   })
   const [hasVideo, setHasVideo] = useState(false)
+
+  // Quick (inline) edit state
+  const [quickEditId, setQuickEditId] = useState<string | null>(null)
+  const [isQuickSaving, setIsQuickSaving] = useState(false)
+  const [quickData, setQuickData] = useState({ name: '', description: '', main_id: '', category_id: '', price: '' })
+
+  const mainCategories = categories.filter(cat => !cat.parent_id)
+  const resolvedMainCategoryId = selectedMainCategory
+  const subCategories = resolvedMainCategoryId
+    ? categories.filter(cat => cat.parent_id === resolvedMainCategoryId)
+    : []
+
+  const handleMainCategoryChange = (value: string) => {
+    const nextSubCategories = categories.filter(cat => cat.parent_id === value)
+    setSelectedMainCategory(value)
+    setFormData(prev => ({
+      ...prev,
+      category_id: nextSubCategories.length > 0 ? '' : value
+    }))
+  }
+
+  const handleSubCategoryChange = (value: string) => {
+    setFormData(prev => ({ ...prev, category_id: value }))
+  }
 
   useEffect(() => {
     fetchData()
@@ -50,9 +73,23 @@ export default function AdminProductsPage() {
 
   const filteredProducts = products.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesCategory = selectedCategory === '' || p.category === selectedCategory
+    // Filter kategori utama juga mencakup produk di sub kategorinya
+    const productCat = categories.find(c => c.id === p.category_id)
+    const parentName = productCat?.parent_id ? categories.find(c => c.id === productCat.parent_id)?.name : null
+    const matchesCategory = selectedCategory === '' || p.category === selectedCategory || parentName === selectedCategory
     return matchesSearch && matchesCategory
   })
+
+  // Paginasi tabel
+  const PAGE_SIZE = 20
+  const [page, setPage] = useState(1)
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pagedProducts = filteredProducts.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+
+  useEffect(() => {
+    setPage(1)
+  }, [searchQuery, selectedCategory])
 
   const fetchData = async () => {
     setIsLoading(true)
@@ -85,6 +122,10 @@ export default function AdminProductsPage() {
   const handleEdit = (product: Product) => {
     setEditId(product.id)
 
+    const selectedProductCategory = categories.find(cat => cat.id === product.category_id)
+    const mainCategoryId = selectedProductCategory?.parent_id || product.category_id || ''
+
+    setSelectedMainCategory(mainCategoryId)
     setFormData({
       name: product.name,
       price: product.price.toString(),
@@ -97,8 +138,6 @@ export default function AdminProductsPage() {
       is_promo: product.is_promo || false,
       promo_price: product.promo_price?.toString() || '',
       is_featured: product.is_featured || false,
-      seo_title: product.seo_title || '',
-      seo_description: product.seo_description || '',
       video_url: product.video_url || ''
     })
     setHasVideo(!!product.video_url)
@@ -107,6 +146,7 @@ export default function AdminProductsPage() {
 
   const resetForm = () => {
     setEditId(null)
+    setSelectedMainCategory('')
     setFormData({
       name: '',
       price: '',
@@ -119,8 +159,6 @@ export default function AdminProductsPage() {
       is_promo: false,
       promo_price: '',
       is_featured: false,
-      seo_title: '',
-      seo_description: '',
       video_url: ''
     })
     setHasVideo(false)
@@ -194,14 +232,24 @@ export default function AdminProductsPage() {
 
     setIsSaving(true)
     try {
+      const requiresSubCategory = categories.some(cat => cat.parent_id === selectedMainCategory)
+      if (requiresSubCategory && !formData.category_id) {
+        toast.error('Pilih sub kategori untuk kategori utama yang dipilih')
+        setIsSaving(false)
+        return
+      }
+
       const selectedCat = categories.find(c => c.id === formData.category_id)
+      const selectedMainCat = selectedCat && selectedCat.parent_id
+        ? categories.find(c => c.id === selectedCat.parent_id)
+        : selectedCat || null
 
       const payload = {
         id: editId,
         name: formData.name,
         price: parseInt(formData.price),
-        category_id: formData.category_id,
-        category: selectedCat ? selectedCat.name : 'Uncategorized',
+        category_id: formData.category_id || selectedMainCategory || null,
+        category: selectedCat ? selectedCat.name : (selectedMainCat ? selectedMainCat.name : 'Uncategorized'),
         description: formData.description,
         details: formData.details,
         badge: formData.badge || null,
@@ -210,8 +258,9 @@ export default function AdminProductsPage() {
         is_promo: formData.is_promo,
         promo_price: formData.promo_price ? parseInt(formData.promo_price) : null,
         is_featured: formData.is_featured,
-        seo_title: formData.seo_title,
-        seo_description: formData.seo_description,
+        // Meta title/description otomatis dari nama & deskripsi produk (lihat app/product/[slug])
+        seo_title: null,
+        seo_description: null,
         video_url: hasVideo ? formData.video_url : null
       }
 
@@ -229,20 +278,90 @@ export default function AdminProductsPage() {
 
       if (!res.ok) throw new Error('Gagal menyimpan data ke database')
 
-      await Swal.fire({
-        title: 'Berhasil!',
-        text: editId ? 'Produk berhasil diperbarui dan tersinkronisasi.' : 'Produk baru berhasil ditambahkan.',
-        icon: 'success',
-        confirmButtonColor: '#059669' // kulla-emerald-600
-      })
+      toast.success(editId ? 'Produk berhasil diperbarui dan tersinkronisasi.' : 'Produk baru berhasil ditambahkan.')
 
       setView('list')
       resetForm()
       fetchData()
     } catch (error: any) {
-      Swal.fire('Gagal!', error.message, 'error')
+      toast.error(error.message)
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const startQuickEdit = (product: Product) => {
+    setQuickEditId(product.id)
+    const cat = categories.find(c => c.id === product.category_id)
+    setQuickData({
+      main_id: cat?.parent_id || product.category_id || '',
+      name: product.name,
+      description: product.description === '-' ? '' : product.description,
+      category_id: product.category_id || '',
+      price: product.price.toString()
+    })
+  }
+
+  const cancelQuickEdit = () => {
+    setQuickEditId(null)
+  }
+
+  const handleQuickSave = async (product: Product) => {
+    if (!quickData.name.trim()) {
+      toast.error('Nama produk wajib diisi')
+      return
+    }
+    const price = parseInt(quickData.price || '0')
+    if (isNaN(price) || price < 0) {
+      toast.error('Harga tidak valid')
+      return
+    }
+
+    setIsQuickSaving(true)
+    try {
+      // Kirim semua field lama agar field lain tidak tertimpa kosong
+      const payload = {
+        id: product.id,
+        name: quickData.name.trim(),
+        price,
+        category_id: quickData.category_id || null,
+        description: quickData.description.trim() || '-',
+        details: product.details,
+        badge: product.badge || null,
+        image: product.image,
+        images: Array.isArray(product.images) ? product.images : [],
+        is_promo: product.is_promo || false,
+        promo_price: product.promo_price ?? null,
+        is_featured: product.is_featured || false,
+        seo_title: null,
+        seo_description: null,
+        video_url: product.video_url || null
+      }
+
+      const { data: { session } } = await supabase.auth.getSession()
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+        ...(session ? { 'Authorization': `Bearer ${session.access_token}` } : {})
+      }
+
+      const res = await fetch('/api/products', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload)
+      })
+      if (!res.ok) throw new Error('Gagal menyimpan perubahan')
+
+      const categoryName = categories.find(c => c.id === payload.category_id)?.name || 'Uncategorized'
+      setProducts(prev => prev.map(p => p.id === product.id
+        ? { ...p, name: payload.name, price, description: payload.description, category_id: payload.category_id || undefined, category: categoryName }
+        : p
+      ))
+      setQuickEditId(null)
+      toast.success('Produk diperbarui')
+    } catch (error: any) {
+      toast.error(error.message)
+    } finally {
+      setIsQuickSaving(false)
     }
   }
 
@@ -270,15 +389,10 @@ export default function AdminProductsPage() {
       })
       if (!res.ok) throw new Error('Gagal menghapus data')
 
-      await Swal.fire({
-        title: 'Terhapus!',
-        text: 'Produk telah dihapus secara permanen.',
-        icon: 'success',
-        confirmButtonColor: '#059669'
-      })
+      toast.success('Produk telah dihapus secara permanen.')
       fetchData()
     } catch (error: any) {
-      Swal.fire('Gagal!', error.message, 'error')
+      toast.error(error.message)
     }
   }
 
@@ -380,24 +494,43 @@ export default function AdminProductsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">Pilih Kategori *</label>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Kategori Utama *</label>
                   <select
                     required
-                    value={formData.category_id}
-                    onChange={e => setFormData({ ...formData, category_id: e.target.value })}
+                    value={selectedMainCategory}
+                    onChange={e => handleMainCategoryChange(e.target.value)}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none appearance-none"
                   >
-                    <option value="">Pilih...</option>
-                    {categories.map(cat => (
+                    <option value="">Pilih kategori utama</option>
+                    {mainCategories.map(cat => (
                       <option key={cat.id} value={cat.id}>{cat.name}</option>
                     ))}
                   </select>
                 </div>
+
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Sub Kategori *</label>
+                  <select
+                    required={subCategories.length > 0}
+                    value={subCategories.some(cat => cat.id === formData.category_id) ? formData.category_id : ''}
+                    onChange={e => handleSubCategoryChange(e.target.value)}
+                    disabled={!selectedMainCategory || subCategories.length === 0}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none appearance-none disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <option value="">
+                      {selectedMainCategory ? (subCategories.length > 0 ? 'Pilih sub kategori' : 'Tidak ada sub kategori') : 'Pilih kategori utama'}
+                    </option>
+                    {subCategories.map(cat => (
+                      <option key={cat.id} value={cat.id}>{cat.name}</option>
+                    ))}
+                  </select>
+                </div>
+
                 <div>
                   <div className="flex justify-between items-center mb-2">
-                    <label className="block text-sm font-bold text-gray-700">Badge Khusus (Opsional)</label>
+                    <label className="block text-sm font-bold text-gray-700">Label Promosi (Opsional)</label>
                   </div>
                   <select
                     value={formData.badge}
@@ -405,15 +538,18 @@ export default function AdminProductsPage() {
                       const value = e.target.value
                       if (value === 'ADD_NEW') {
                         const { value: name } = await Swal.fire({
-                          title: 'Tambah Badge Baru',
+                          title: 'Tambah Label Promosi',
                           input: 'text',
-                          inputLabel: 'Masukkan nama badge',
+                          inputLabel: 'Label tampil di pojok foto produk. Untuk pengelompokan, gunakan Sub Kategori.',
                           inputPlaceholder: 'Contoh: Limited Edition',
                           showCancelButton: true,
                           confirmButtonColor: '#059669',
                           inputValidator: (value) => {
-                            if (!value) return 'Nama badge tidak boleh kosong!'
-                            if (badges.includes(value)) return 'Badge ini sudah ada!'
+                            if (!value) return 'Nama label tidak boleh kosong!'
+                            if (badges.includes(value)) return 'Label ini sudah ada!'
+                            if (categories.some(c => c.name.toLowerCase() === value.trim().toLowerCase())) {
+                              return 'Ini nama kategori. Pilih lewat kolom Kategori / Sub Kategori.'
+                            }
                           }
                         })
 
@@ -448,12 +584,16 @@ export default function AdminProductsPage() {
                     }}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none appearance-none"
                   >
-                    <option value="">Tidak ada badge</option>
-                    {badges.map(badge => (
-                      <option key={badge} value={badge}>{badge}</option>
-                    ))}
-                    <option value="ADD_NEW" className="text-kulla-emerald-600 font-bold">+ Tambah Badge Baru...</option>
+                    <option value="">Tanpa label</option>
+                    {/* Nama kategori bukan label promosi; tetap tampilkan nilai lama produk ini */}
+                    {badges
+                      .filter(badge => badge === formData.badge || !categories.some(c => c.name.toLowerCase() === badge.toLowerCase()))
+                      .map(badge => (
+                        <option key={badge} value={badge}>{badge}</option>
+                      ))}
+                    <option value="ADD_NEW" className="text-kulla-emerald-600 font-bold">+ Tambah Label Baru...</option>
                   </select>
+                  <p className="text-[11px] text-gray-400 mt-1.5">Contoh: Baru, Terlaris. Bukan untuk kategori.</p>
                 </div>
               </div>
 
@@ -630,32 +770,6 @@ export default function AdminProductsPage() {
                 )}
               </div>
 
-              {/* SEO Section */}
-              <div className="p-6 bg-blue-50/30 rounded-2xl border border-blue-100/50 space-y-4">
-                <h3 className="text-sm font-black text-blue-900 uppercase tracking-widest flex items-center gap-2">
-                  <Search size={16} /> SEO Optimization
-                </h3>
-                <div>
-                  <label className="block text-xs font-bold text-blue-700 mb-1 uppercase">Meta Title</label>
-                  <input
-                    type="text"
-                    value={formData.seo_title}
-                    onChange={e => setFormData({ ...formData, seo_title: e.target.value })}
-                    placeholder="Judul yang muncul di Google..."
-                    className="w-full px-4 py-2.5 bg-white border border-blue-200 rounded-xl focus:border-blue-500 focus:outline-none text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-blue-700 mb-1 uppercase">Meta Description</label>
-                  <textarea
-                    value={formData.seo_description}
-                    onChange={e => setFormData({ ...formData, seo_description: e.target.value })}
-                    placeholder="Deskripsi singkat untuk hasil pencarian Google..."
-                    className="w-full h-20 px-4 py-2.5 bg-white border border-blue-200 rounded-xl focus:border-blue-500 focus:outline-none resize-none text-sm"
-                  ></textarea>
-                </div>
-              </div>
-
               <div className="flex gap-4 pt-6 border-t border-gray-100">
                 <button
                   type="button"
@@ -731,14 +845,108 @@ export default function AdminProductsPage() {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
-                      <th className="p-4 font-semibold">Foto & Info Produk</th>
-                      <th className="p-4 font-semibold">Kategori</th>
-                      <th className="p-4 font-semibold">Harga</th>
-                      <th className="p-4 font-semibold text-right">Aksi</th>
+                      <th className="p-4 font-semibold w-[34%] min-w-[280px]">Foto & Info Produk</th>
+                      <th className="p-4 font-semibold w-[17%] whitespace-nowrap">Kategori</th>
+                      <th className="p-4 font-semibold w-[19%] whitespace-nowrap">Sub Kategori</th>
+                      <th className="p-4 font-semibold w-[15%] whitespace-nowrap">Harga</th>
+                      <th className="p-4 font-semibold text-right w-[15%]">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {filteredProducts.map((product) => (
+                    {pagedProducts.map((product) => quickEditId === product.id ? (
+                      <tr
+                        key={product.id}
+                        className="bg-blue-50/40"
+                        onKeyDown={e => {
+                          if (e.key === 'Escape') cancelQuickEdit()
+                          if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') handleQuickSave(product)
+                        }}
+                      >
+                        <td className="p-4">
+                          <div className="flex items-center gap-4">
+                            <div className="relative w-14 h-14 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0 border border-gray-200 shadow-sm">
+                              <Image src={product.image} alt={product.name} fill className="object-cover" />
+                            </div>
+                            <div className="flex-1 space-y-1.5 min-w-[180px]">
+                              <input
+                                autoFocus
+                                value={quickData.name}
+                                onChange={e => setQuickData({ ...quickData, name: e.target.value })}
+                                placeholder="Nama produk"
+                                className="w-full px-3 py-1.5 text-sm font-bold border border-gray-200 rounded-lg focus:outline-none focus:border-kulla-emerald-500 bg-white"
+                              />
+                              <input
+                                value={quickData.description}
+                                onChange={e => setQuickData({ ...quickData, description: e.target.value })}
+                                placeholder="Deskripsi singkat"
+                                className="w-full px-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:border-kulla-emerald-500 bg-white"
+                              />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <select
+                            value={quickData.main_id}
+                            onChange={e => setQuickData({ ...quickData, main_id: e.target.value, category_id: e.target.value })}
+                            className="px-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:border-kulla-emerald-500 bg-white"
+                          >
+                            <option value="">Uncategorized</option>
+                            {mainCategories.map(main => (
+                              <option key={main.id} value={main.id}>{main.name}</option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="p-4">
+                          {(() => {
+                            const subs = categories.filter(c => c.parent_id === quickData.main_id)
+                            return subs.length > 0 ? (
+                              <select
+                                value={quickData.category_id === quickData.main_id ? '' : quickData.category_id}
+                                onChange={e => setQuickData({ ...quickData, category_id: e.target.value || quickData.main_id })}
+                                className="px-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:border-kulla-emerald-500 bg-white"
+                              >
+                                <option value="">Tanpa sub kategori</option>
+                                {subs.map(sub => <option key={sub.id} value={sub.id}>{sub.name}</option>)}
+                              </select>
+                            ) : (
+                              <span className="text-[11px] text-gray-400 italic">Tidak ada sub kategori</span>
+                            )
+                          })()}
+                        </td>
+                        <td className="p-4">
+                          <div className="relative w-36">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">Rp</span>
+                            <input
+                              type="number"
+                              min={0}
+                              value={quickData.price}
+                              onChange={e => setQuickData({ ...quickData, price: e.target.value })}
+                              className="w-full pl-9 pr-3 py-1.5 text-sm font-bold text-kulla-gold-600 border border-gray-200 rounded-lg focus:outline-none focus:border-kulla-emerald-500 bg-white"
+                            />
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <div className="flex justify-end gap-2">
+                            <button
+                              onClick={() => handleQuickSave(product)}
+                              disabled={isQuickSaving}
+                              className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition disabled:opacity-50"
+                              title="Simpan (Enter)"
+                            >
+                              {isQuickSaving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+                            </button>
+                            <button
+                              onClick={cancelQuickEdit}
+                              disabled={isQuickSaving}
+                              className="p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition disabled:opacity-50"
+                              title="Batal (Esc)"
+                            >
+                              <X size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : (
                       <tr key={product.id} className="hover:bg-gray-50 transition-colors">
                         <td className="p-4">
                           <div className="flex items-center gap-4">
@@ -751,20 +959,44 @@ export default function AdminProductsPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="p-4 text-sm text-gray-600">
-                          <span className="bg-gray-100 px-3 py-1 rounded-full text-xs font-semibold">
-                            {product.category}
-                          </span>
-                        </td>
-                        <td className="p-4 text-sm font-bold text-kulla-gold-600">
+                        {(() => {
+                          const cat = categories.find(c => c.id === product.category_id)
+                          const parent = cat?.parent_id ? categories.find(c => c.id === cat.parent_id) : null
+                          return (
+                            <>
+                              <td className="p-4 text-sm text-gray-600">
+                                <span className="bg-gray-100 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap">
+                                  {parent ? parent.name : product.category}
+                                </span>
+                              </td>
+                              <td className="p-4 text-sm text-gray-600">
+                                {parent ? (
+                                  <span className="bg-kulla-emerald-50 text-kulla-emerald-800 border border-kulla-emerald-100 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap">
+                                    {cat.name}
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-300">—</span>
+                                )}
+                              </td>
+                            </>
+                          )
+                        })()}
+                        <td className="p-4 text-sm font-bold text-kulla-gold-600 whitespace-nowrap">
                           Rp {product.price.toLocaleString('id-ID')}
                         </td>
                         <td className="p-4">
                           <div className="flex justify-end gap-2">
                             <button
+                              onClick={() => startQuickEdit(product)}
+                              className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition"
+                              title="Edit Cepat"
+                            >
+                              <PencilLine size={16} />
+                            </button>
+                            <button
                               onClick={() => handleEdit(product)}
                               className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
-                              title="Edit"
+                              title="Edit Lengkap"
                             >
                               <Edit size={16} />
                             </button>
@@ -781,6 +1013,35 @@ export default function AdminProductsPage() {
                     ))}
                   </tbody>
                 </table>
+
+                {filteredProducts.length === 0 ? (
+                  <p className="p-10 text-center text-sm text-gray-500">Tidak ada produk yang cocok dengan pencarian/filter.</p>
+                ) : (
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-4 border-t border-gray-100 text-sm text-gray-600">
+                    <span>
+                      Menampilkan <b>{(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filteredProducts.length)}</b> dari <b>{filteredProducts.length}</b> produk
+                    </span>
+                    {totalPages > 1 && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setPage(currentPage - 1)}
+                          disabled={currentPage === 1}
+                          className="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          Sebelumnya
+                        </button>
+                        <span className="px-2 font-semibold">{currentPage} / {totalPages}</span>
+                        <button
+                          onClick={() => setPage(currentPage + 1)}
+                          disabled={currentPage === totalPages}
+                          className="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          Berikutnya
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>

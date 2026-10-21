@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react'
 import { User, Lock, Mail, Shield, Save, Loader2, ArrowLeft, Camera } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import Swal from 'sweetalert2'
 import { supabase } from '@/lib/supabase'
 
 export default function AdminProfilePage() {
@@ -133,19 +132,9 @@ export default function AdminProfilePage() {
     })
 
     if (error) {
-      Swal.fire({
-        icon: 'error',
-        title: 'Gagal Ganti Password',
-        text: error.message,
-        confirmButtonColor: '#003358'
-      })
+      toast.error('Gagal Ganti Password: ' + error.message)
     } else {
-      Swal.fire({
-        icon: 'success',
-        title: 'Berhasil',
-        text: 'Password berhasil diperbarui!',
-        confirmButtonColor: '#003358'
-      })
+      toast.success('Password berhasil diperbarui!')
       setFormData({
         ...formData,
         currentPassword: '',
@@ -201,7 +190,7 @@ export default function AdminProfilePage() {
               </div>
 
               <h2 className="mt-6 font-display font-black text-2xl text-gray-900">{formData.name || 'Admin Pusat'}</h2>
-              <p className="text-sm font-black text-kulla-gold-600 uppercase tracking-widest mb-6">Super Admin</p>
+              <p className="text-sm font-black text-kulla-gold-600 uppercase tracking-widest mb-6">Admin</p>
               
               <div className="pt-6 border-t border-gray-100 flex flex-col gap-3">
                 <div className="flex items-center gap-3 px-4 py-3 bg-gray-50 rounded-2xl text-left border border-gray-100">

@@ -36,10 +36,24 @@ export async function GET() {
       // Supabase bisa mengembalikan array atau objek tunggal tergantung versi/config
       const categoryObj = Array.isArray(p.categories) ? p.categories[0] : p.categories;
 
+      let imagesArray: string[] = []
+      if (p.images) {
+        if (Array.isArray(p.images)) {
+          imagesArray = p.images
+        } else if (typeof p.images === 'string') {
+          try {
+            imagesArray = JSON.parse(p.images)
+          } catch (e) {
+            imagesArray = []
+          }
+        }
+      }
+
       return {
         ...p,
         category: categoryObj?.name || 'Uncategorized',
-        image: p.image_url
+        image: p.image_url,
+        images: imagesArray
       };
     });
 
@@ -64,10 +78,12 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { id } = body;
 
+    const finalCategoryId = body.category_id || null;
+
     // Pembersihan data sesuai kolom di SQL Bos
     const cleanData = {
       name: body.name,
-      category_id: body.category_id || null,
+      category_id: finalCategoryId,
       description: body.description || '-', // Harus ada
       details: body.details || '',
       price: Number(body.price || 0),

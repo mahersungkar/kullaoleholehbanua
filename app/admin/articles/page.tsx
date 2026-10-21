@@ -155,18 +155,13 @@ export default function AdminArticlesPage() {
 
       if (!res.ok) throw new Error('Gagal menyimpan artikel')
       
-      await Swal.fire({
-        title: 'Berhasil!',
-        text: editId ? 'Artikel berhasil diperbarui dan tersinkronisasi.' : 'Artikel baru berhasil ditambahkan.',
-        icon: 'success',
-        confirmButtonColor: '#059669' // kulla-emerald-600
-      })
+      toast.success(editId ? 'Artikel berhasil diperbarui dan tersinkronisasi.' : 'Artikel baru berhasil ditambahkan.')
       
       setView('list')
       resetForm()
       fetchData()
     } catch (error: any) {
-      Swal.fire('Gagal!', error.message, 'error')
+      toast.error(error.message)
     } finally {
       setIsSaving(false)
     }
@@ -196,15 +191,10 @@ export default function AdminArticlesPage() {
       })
       if (!res.ok) throw new Error('Gagal menghapus data')
       
-      await Swal.fire({
-        title: 'Terhapus!',
-        text: 'Artikel telah dihapus secara permanen.',
-        icon: 'success',
-        confirmButtonColor: '#059669'
-      })
+      toast.success('Artikel telah dihapus secara permanen.')
       fetchData()
     } catch (error: any) {
-      Swal.fire('Gagal!', error.message, 'error')
+      toast.error(error.message)
     }
   }
 

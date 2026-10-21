@@ -131,7 +131,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
           <Link href="/admin/profile" className="flex items-center gap-3 sm:gap-4 hover:bg-gray-50 p-2 rounded-xl transition-colors group">
             <div className="text-right hidden sm:block">
               <p className="text-sm font-bold text-gray-900">Admin Super</p>
-              <p className="text-[10px] font-medium text-gray-500 uppercase tracking-widest">Super Admin</p>
+              <p className="text-[10px] font-medium text-gray-500 uppercase tracking-widest">Admin</p>
             </div>
             <div className="w-10 h-10 rounded-full bg-kulla-emerald-100 flex items-center justify-center text-kulla-emerald-800 font-bold group-hover:bg-kulla-emerald-200 transition-colors">
               AS

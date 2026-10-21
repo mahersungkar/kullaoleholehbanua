@@ -1,18 +1,20 @@
 import type { Metadata } from 'next'
-import { Cormorant, Montserrat } from 'next/font/google'
+import { Barlow, Montserrat } from 'next/font/google'
 import './globals.css'
 import { CartProvider } from '@/context/cart-context'
 import { FloatingWhatsApp } from '@/components/floating-whatsapp'
 
-const cormorant = Cormorant({
+const barlow = Barlow({
   subsets: ['latin'],
-  variable: '--font-display',
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-sans',
   display: 'swap',
 })
 
 const montserrat = Montserrat({
   subsets: ['latin'],
-  variable: '--font-sans',
+  weight: ['400', '500', '600', '700', '800', '900'],
+  variable: '--font-display',
   display: 'swap',
 })
 
@@ -23,10 +25,10 @@ export const metadata: Metadata = {
   },
   description: 'KULLA Oleh Oleh Banua adalah pusat belanja oleh-oleh khas Kalimantan terlengkap. Kami menyediakan Berlian Martapura asli, Kain Sasirangan premium, Amplang, Kerajinan Tangan Banua, dan Souvenir khas Kalimantan dengan kualitas terbaik dan harga bersaing.',
   keywords: [
-    'oleh oleh banua', 'oleh oleh kalimantan', 'oleholehbanua', 'oleholehkalimantan', 
-    'berlian martapura', 'pusat oleh oleh banjarmasin', 'kain sasirangan', 
-    'kerajinan tangan kalimantan', 'amplang kalimantan', 'kulla', 'kulla oleh oleh banua', 
-    'permata martapura', 'souvenir khas banua', 'toko kerajinan banjarmasin', 
+    'oleh oleh banua', 'oleh oleh kalimantan', 'oleholehbanua', 'oleholehkalimantan',
+    'berlian martapura', 'pusat oleh oleh banjarmasin', 'kain sasirangan',
+    'kerajinan tangan kalimantan', 'amplang kalimantan', 'kulla', 'kulla oleh oleh banua',
+    'permata martapura', 'souvenir khas banua', 'toko kerajinan banjarmasin',
     'intan martapura', 'batu mulia kalimantan', 'kado khas banua',
     'kullaoleholehbanua.com', 'belanja oleh oleh kalimantan', 'kulla banua',
     'oleh oleh banjarmasin', 'pusat oleh oleh kalimantan selatan'
@@ -68,7 +70,6 @@ export const metadata: Metadata = {
       { url: '/icon-48.png?v=2', sizes: '48x48', type: 'image/png' },
       { url: '/icon-96.png?v=2', sizes: '96x96', type: 'image/png' },
       { url: '/icon-192.png?v=2', sizes: '192x192', type: 'image/png' },
-      { url: '/icon.svg?v=2', type: 'image/svg+xml' },
     ],
     shortcut: '/favicon.ico?v=2',
     apple: [
@@ -84,8 +85,8 @@ export const metadata: Metadata = {
   },
 }
 
-const fontSans = montserrat?.className ?? ''
-const fontDisplay = cormorant?.variable ?? ''
+const fontSans = barlow?.className ?? ''
+const fontDisplay = montserrat?.variable ?? ''
 
 export default function RootLayout({
   children,
