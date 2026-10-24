@@ -6,7 +6,7 @@ import Image from 'next/image'
 import { 
   LayoutDashboard, 
   ShoppingBag, 
-  Tags, 
+  Package,
   Image as ImageIcon, 
   Settings, 
   LogOut, 
@@ -22,8 +22,7 @@ const MENU_ITEMS = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/orders', label: 'Pesanan', icon: ShoppingBag },
   { href: '/admin/banners', label: 'Banners', icon: ImageIcon },
-  { href: '/admin/categories', label: 'Kategori', icon: Tags },
-  { href: '/admin/products', label: 'Produk', icon: ShoppingBag },
+  { href: '/admin/products', label: 'Produk', icon: Package },
   { href: '/admin/articles', label: 'Artikel', icon: BookOpen },
   { href: '/admin/settings', label: 'Pengaturan', icon: Settings },
 ]

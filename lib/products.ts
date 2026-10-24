@@ -39,6 +39,7 @@ export interface Category {
   position?: number
   parent_id?: string | null
   image_url?: string | null
+  is_fixed?: boolean
 }
 
 // Kategori utama yang tampil langsung di menu header; sisanya masuk "Lainnya"

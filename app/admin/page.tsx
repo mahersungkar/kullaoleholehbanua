@@ -22,7 +22,7 @@ interface Order {
 export default function AdminDashboard() {
   const [stats, setStats] = useState([
     { label: 'Total Produk', value: '0', icon: Package, color: 'text-blue-600', href: '/admin/products' },
-    { label: 'Kategori', value: '0', icon: List, color: 'text-purple-600', href: '/admin/categories' },
+    { label: 'Kategori', value: '0', icon: List, color: 'text-purple-600', href: '/admin/products' },
     { label: 'Banner Aktif', value: '0', icon: ImageIcon, color: 'text-orange-600', href: '/admin/banners' },
     { label: 'Total Pesanan', value: '0', icon: ShoppingBag, color: 'text-green-600', href: '/admin/orders' },
   ])
@@ -44,7 +44,7 @@ export default function AdminDashboard() {
 
         setStats([
           { label: 'Total Produk', value: (resProducts?.length || 0).toString(), icon: Package, color: 'text-blue-600', href: '/admin/products' },
-          { label: 'Kategori', value: (resCategories?.length || 0).toString(), icon: List, color: 'text-purple-600', href: '/admin/categories' },
+          { label: 'Kategori', value: (resCategories?.length || 0).toString(), icon: List, color: 'text-purple-600', href: '/admin/products' },
           { label: 'Banner Aktif', value: (resBanners?.length || 0).toString(), icon: ImageIcon, color: 'text-orange-600', href: '/admin/banners' },
           { label: 'Total Pesanan', value: (resOrders?.length || 0).toString(), icon: ShoppingBag, color: 'text-green-600', href: '/admin/orders' },
         ])

@@ -48,11 +48,11 @@ export async function POST(request: Request) {
     if (id && isUUID) {
       result = await supabase.from('categories').update(rest).eq('id', id);
     } else {
-      result = await supabase.from('categories').insert([rest]);
+      result = await supabase.from('categories').insert([rest]).select().single();
     }
 
     if (result.error) throw result.error;
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, data: result.data });
   } catch (error) {
     return serverError(error, '/api/categories');
   }

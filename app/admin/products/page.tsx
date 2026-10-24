@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import { getProducts, getAllCategories, type Product } from '@/lib/products'
+import { useState, useEffect, useRef, useMemo } from 'react'
+import { getProducts, getAllCategories, categoryWithChildrenIds, type Product } from '@/lib/products'
+import { CategoryPanel, generateSlug } from '@/components/admin/category-panel'
 import { Plus, Edit, Trash2, Search, ArrowLeft, Upload, Loader2, X, Check, PencilLine } from 'lucide-react'
 import Image from 'next/image'
 import { supabase } from '@/lib/supabase'
@@ -23,7 +24,7 @@ export default function AdminProductsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('')
+  const [selectedCategoryId, setSelectedCategoryId] = useState('')
   const [selectedMainCategory, setSelectedMainCategory] = useState('')
 
   // Form State
@@ -63,20 +64,72 @@ export default function AdminProductsPage() {
     }))
   }
 
-  const handleSubCategoryChange = (value: string) => {
+  const handleSubCategoryChange = async (value: string) => {
+    if (value === '__NEW__') {
+      await handleCreateSubCategory()
+      return
+    }
     setFormData(prev => ({ ...prev, category_id: value }))
+  }
+
+  // Buat sub-kategori langsung dari form produk tanpa pindah halaman
+  const handleCreateSubCategory = async () => {
+    const parent = categories.find(c => c.id === selectedMainCategory)
+    if (!parent) return
+
+    const { value: name } = await Swal.fire({
+      title: `Sub-kategori baru di ${parent.name}`,
+      input: 'text',
+      inputPlaceholder: 'Contoh: Keripik Pisang',
+      showCancelButton: true,
+      confirmButtonText: 'Buat',
+      cancelButtonText: 'Batal',
+      confirmButtonColor: '#059669',
+      inputValidator: (value) => {
+        if (!value?.trim()) return 'Nama sub-kategori tidak boleh kosong!'
+        if (categories.some(c => c.slug === generateSlug(value))) return 'Kategori dengan nama ini sudah ada!'
+      }
+    })
+    if (!name) return
+
+    try {
+      const res = await fetch('/api/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), slug: generateSlug(name), position: 0, parent_id: parent.id })
+      })
+      const result = await res.json()
+      if (!res.ok || !result.data) throw new Error(result.error || 'Gagal membuat sub-kategori')
+
+      setCategories(prev => [...prev, result.data])
+      setFormData(prev => ({ ...prev, category_id: result.data.id }))
+      toast.success(`Sub-kategori "${result.data.name}" dibuat`)
+    } catch (error: any) {
+      toast.error(error.message)
+    }
   }
 
   useEffect(() => {
     fetchData()
   }, [])
 
+  const productCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    products.forEach(p => {
+      if (p.category_id) counts[p.category_id] = (counts[p.category_id] || 0) + 1
+    })
+    return counts
+  }, [products])
+
+  // Filter kategori utama juga mencakup produk di sub kategorinya
+  const selectedCategoryIds = useMemo(
+    () => selectedCategoryId ? categoryWithChildrenIds(categories, selectedCategoryId) : null,
+    [categories, selectedCategoryId]
+  )
+
   const filteredProducts = products.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase())
-    // Filter kategori utama juga mencakup produk di sub kategorinya
-    const productCat = categories.find(c => c.id === p.category_id)
-    const parentName = productCat?.parent_id ? categories.find(c => c.id === productCat.parent_id)?.name : null
-    const matchesCategory = selectedCategory === '' || p.category === selectedCategory || parentName === selectedCategory
+    const matchesCategory = !selectedCategoryIds || (!!p.category_id && selectedCategoryIds.includes(p.category_id))
     return matchesSearch && matchesCategory
   })
 
@@ -89,7 +142,7 @@ export default function AdminProductsPage() {
 
   useEffect(() => {
     setPage(1)
-  }, [searchQuery, selectedCategory])
+  }, [searchQuery, selectedCategoryId])
 
   const fetchData = async () => {
     setIsLoading(true)
@@ -516,7 +569,7 @@ export default function AdminProductsPage() {
                     required={subCategories.length > 0}
                     value={subCategories.some(cat => cat.id === formData.category_id) ? formData.category_id : ''}
                     onChange={e => handleSubCategoryChange(e.target.value)}
-                    disabled={!selectedMainCategory || subCategories.length === 0}
+                    disabled={!selectedMainCategory}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-kulla-emerald-500 focus:outline-none appearance-none disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <option value="">
@@ -525,6 +578,7 @@ export default function AdminProductsPage() {
                     {subCategories.map(cat => (
                       <option key={cat.id} value={cat.id}>{cat.name}</option>
                     ))}
+                    {selectedMainCategory && <option value="__NEW__">+ Buat sub-kategori baru…</option>}
                   </select>
                 </div>
 
@@ -795,7 +849,7 @@ export default function AdminProductsPage() {
           <div className="flex justify-between items-center">
             <div>
               <h1 className="text-3xl font-bold text-gray-900">Manajemen Produk</h1>
-              <p className="text-gray-500 mt-1">Kelola katalog produk secara real-time.</p>
+              <p className="text-gray-500 mt-1">Kelola produk dan kategorinya dalam satu tempat.</p>
             </div>
             <button onClick={() => { resetForm(); setView('form'); }} className="flex items-center gap-2 bg-kulla-emerald-800 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-kulla-emerald-900 transition">
               <Plus size={18} />
@@ -803,8 +857,19 @@ export default function AdminProductsPage() {
             </button>
           </div>
 
+          <div className="flex flex-col lg:flex-row gap-6 items-start">
+          <CategoryPanel
+            categories={categories}
+            productCounts={productCounts}
+            totalProducts={products.length}
+            selectedId={selectedCategoryId}
+            onSelect={setSelectedCategoryId}
+            onChanged={fetchData}
+          />
+
+          <div className="flex-1 min-w-0 w-full space-y-6">
           {/* Controls */}
-          <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col sm:flex-row gap-4 justify-between">
+          <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
             <div className="relative w-full max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
               <input
@@ -814,18 +879,6 @@ export default function AdminProductsPage() {
                 onChange={e => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:border-kulla-emerald-500"
               />
-            </div>
-            <div className="flex gap-2">
-              <select
-                value={selectedCategory}
-                onChange={e => setSelectedCategory(e.target.value)}
-                className="px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:border-kulla-emerald-500 bg-white"
-              >
-                <option value="">Semua Kategori</option>
-                {categories.map(cat => (
-                  <option key={cat.id} value={cat.name}>{cat.name}</option>
-                ))}
-              </select>
             </div>
           </div>
 
@@ -1044,6 +1097,8 @@ export default function AdminProductsPage() {
                 )}
               </div>
             )}
+          </div>
+          </div>
           </div>
         </div>
       )}
