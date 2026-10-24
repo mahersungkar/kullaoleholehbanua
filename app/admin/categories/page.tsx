@@ -56,10 +56,27 @@ export default function AdminCategoriesPage() {
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)
   const [formData, setFormData] = useState({ name: '', slug: '', position: 0, parent_id: null as string | null })
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [productCounts, setProductCounts] = useState<Record<string, number>>({})
 
   useEffect(() => {
     fetchCategories()
+    fetchProductCounts()
   }, [])
+
+  const fetchProductCounts = async () => {
+    try {
+      const res = await fetch('/api/products', { cache: 'no-store' })
+      if (!res.ok) return
+      const products: { category_id: string | null }[] = await res.json()
+      const counts: Record<string, number> = {}
+      products.forEach(p => {
+        if (p.category_id) counts[p.category_id] = (counts[p.category_id] || 0) + 1
+      })
+      setProductCounts(counts)
+    } catch {
+      // Jumlah produk hanya informasi tambahan
+    }
+  }
 
   const fetchCategories = async () => {
     setIsLoading(true)
@@ -138,7 +155,13 @@ export default function AdminCategoriesPage() {
     }
   }
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (node: Category & { children: any[] }) => {
+    const total = totalProducts(node)
+    if (total > 0) {
+      toast.error(`Kategori "${node.name}" masih berisi ${total} produk. Pindahkan produknya dulu sebelum menghapus.`)
+      return
+    }
+    const id = node.id
     if (!confirm('Apakah Anda yakin ingin menghapus kategori ini? Sub-kategori juga akan terhapus.')) return
 
     try {
@@ -188,9 +211,15 @@ export default function AdminCategoriesPage() {
     return treeData.map(filterNode).filter(Boolean)
   }, [treeData, searchQuery])
 
+  // Jumlah produk termasuk produk di sub-kategori (sama seperti filter katalog)
+  function totalProducts(node: { id: string, children: any[] }): number {
+    return (productCounts[node.id] || 0) + node.children.reduce((sum, child) => sum + totalProducts(child), 0)
+  }
+
   const CategoryRow = ({ node, level = 0 }: { node: any, level?: number }) => {
     const isExpanded = expandedIds.has(node.id)
     const hasChildren = node.children.length > 0
+    const total = totalProducts(node)
 
     return (
       <>
@@ -220,12 +249,17 @@ export default function AdminCategoriesPage() {
             </div>
           </td>
           <td className="p-4">
+            <span className={`font-medium px-2 py-1 rounded text-xs ${total > 0 ? 'bg-kulla-emerald-50 text-kulla-emerald-700' : 'bg-red-50 text-red-500'}`}>
+              {total > 0 ? `${total} produk` : 'Kosong'}
+            </span>
+          </td>
+          <td className="p-4">
             <span className="bg-gray-100 text-gray-700 font-medium px-2 py-1 rounded text-xs">
               {node.position || 0}
             </span>
           </td>
           <td className="p-4 text-right pr-6">
-            <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="flex justify-end gap-2">
               {!node.is_fixed && (
                 <>
                   <Button 
@@ -240,7 +274,7 @@ export default function AdminCategoriesPage() {
                     variant="ghost" 
                     size="icon" 
                     className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                    onClick={() => handleDelete(node.id)}
+                    onClick={() => handleDelete(node)}
                   >
                     <Trash2 size={16} />
                   </Button>
@@ -313,6 +347,7 @@ export default function AdminCategoriesPage() {
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
                   <th className="p-4 pl-6 font-semibold">Nama Kategori</th>
+                  <th className="p-4 font-semibold">Produk</th>
                   <th className="p-4 font-semibold">Posisi</th>
                   <th className="p-4 text-right pr-6 font-semibold">Aksi</th>
                 </tr>
@@ -355,6 +390,23 @@ export default function AdminCategoriesPage() {
                 required
               />
             </div>
+            {modalMode === 'edit' && !categories.some(c => c.parent_id === selectedCategory?.id) && (
+              <div className="space-y-2">
+                <Label htmlFor="parent_id" className="text-gray-700 font-medium">Induk Kategori</Label>
+                <select
+                  id="parent_id"
+                  value={formData.parent_id || ''}
+                  onChange={(e) => setFormData({ ...formData, parent_id: e.target.value || null })}
+                  className="w-full rounded-xl border border-gray-200 h-12 px-3 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-kulla-emerald-500"
+                >
+                  <option value="">— Kategori Utama (tanpa induk) —</option>
+                  {categories
+                    .filter(c => !c.parent_id && c.id !== selectedCategory?.id)
+                    .map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Hanya kategori utama berstatus Wajib yang tampil di menu header</p>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="position" className="text-gray-700 font-medium">Urutan Tampilan (Posisi)</Label>
               <Input

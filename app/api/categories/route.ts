@@ -79,6 +79,17 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Kategori wajib tidak dapat dihapus' }, { status: 403 });
     }
 
+    // Jangan hapus kategori (atau sub-kategorinya) yang masih berisi produk
+    const { data: children } = await supabase.from('categories').select('id').eq('parent_id', id);
+    const ids = [id, ...(children || []).map(c => c.id)];
+    const { count } = await supabase
+      .from('products')
+      .select('id', { count: 'exact', head: true })
+      .in('category_id', ids);
+    if (count) {
+      return NextResponse.json({ error: `Kategori masih berisi ${count} produk. Pindahkan produknya dulu.` }, { status: 409 });
+    }
+
     const { error } = await supabase.from('categories').delete().eq('id', id);
     if (error) throw error;
 
