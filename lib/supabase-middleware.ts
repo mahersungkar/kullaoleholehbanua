@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { isSuperAdminEmail } from '@/lib/admin-config'
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({
@@ -63,8 +64,7 @@ export async function updateSession(request: NextRequest) {
     }
 
     // VERIFIKASI ADMIN: Cek di DB apakah user ini admin
-    const superAdmins = ['admin@kulla.com', 'kullaoleholehbanua@gmail.com', 'simleyy08@gmail.com'];
-    const isSuperAdmin = superAdmins.includes(user.email?.toLowerCase() || '');
+    const isSuperAdmin = isSuperAdminEmail(user.email);
 
     if (!isSuperAdmin) {
       // Gunakan Service Role Key untuk bypass RLS saat pengecekan profile

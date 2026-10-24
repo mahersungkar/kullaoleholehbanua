@@ -73,10 +73,10 @@ export function ProductCard({ product }: ProductCardProps) {
         </p>
 
         {/* Price */}
-        <div className="flex flex-wrap items-center gap-2 mb-4 _priceComponent_1dnvn_14">
+        <div className="flex flex-wrap items-center gap-2 mb-4 price-component">
           {product.is_promo && product.promo_price ? (
             <>
-              <p className="font-display font-bold text-xl text-kulla-gold-600 _mainPrice_1dnvn_52">
+              <p className="font-display font-bold text-xl text-kulla-gold-600 main-price">
                 Rp {product.promo_price.toLocaleString('id-ID')}
               </p>
               <p className="text-xs text-gray-400 line-through">
@@ -84,7 +84,7 @@ export function ProductCard({ product }: ProductCardProps) {
               </p>
             </>
           ) : (
-            <p className="font-display font-bold text-xl text-kulla-gold-600 _mainPrice_1dnvn_52">
+            <p className="font-display font-bold text-xl text-kulla-gold-600 main-price">
               Rp {product.price.toLocaleString('id-ID')}
             </p>
           )}

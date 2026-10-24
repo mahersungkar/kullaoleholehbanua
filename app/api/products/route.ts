@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin as supabase } from '@/lib/supabase-admin';
 import { checkAuth } from '@/lib/api-auth';
+import { serverError } from '@/lib/api-error';
 import { z } from 'zod';
 
 // Sesuai Skema SQL Bos
@@ -58,19 +59,14 @@ export async function GET() {
     });
 
     return NextResponse.json(products);
-  } catch (error: any) {
-    console.error('Fetch Products Error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return serverError(error, '/api/products');
   }
 }
 
 export async function POST(request: Request) {
-  const authHeader = request.headers.get('authorization');
-  const internalSecret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const isInternalTest = authHeader === `Bearer ${internalSecret}`;
-
   const user = await checkAuth();
-  if (!user && !isInternalTest) {
+  if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -116,22 +112,17 @@ export async function POST(request: Request) {
     }
 
     if (result.error) {
-      console.error('Supabase Product Error:', result.error);
-      return NextResponse.json({ error: result.error.message }, { status: 500 });
+      return serverError(result.error, '/api/products');
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return serverError(error, '/api/products');
   }
 }
 
 export async function DELETE(request: Request) {
-  const authHeader = request.headers.get('authorization');
-  const internalSecret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const isInternalTest = authHeader === `Bearer ${internalSecret}`;
-
-  if (!(await checkAuth()) && !isInternalTest) {
+  if (!(await checkAuth())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   try {
@@ -144,7 +135,7 @@ export async function DELETE(request: Request) {
     if (error) throw error;
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return serverError(error, '/api/products');
   }
 }

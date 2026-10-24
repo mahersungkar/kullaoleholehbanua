@@ -1,20 +1,29 @@
 import { supabaseAdmin as supabase } from '@/lib/supabase-admin';
+import { isSuperAdminEmail } from '@/lib/admin-config';
 import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { timingSafeEqual } from 'crypto';
+
+function safeEqual(a: string, b: string) {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
+}
 
 export async function checkAuth() {
   try {
-    const { headers } = await import('next/headers');
     const headersList = await headers();
     const authHeader = headersList.get('authorization');
-    const token = authHeader?.split(' ')[1];
+    const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined;
 
-    // 1. PRIORITAS: Service Role Key (CLI/Automation)
-    if (token && token === process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      return { id: 'automation-admin', role: 'service_role' };
+    // 1. Secret khusus untuk skrip CLI/Automation (bukan Service Role Key).
+    //    Nonaktif jika INTERNAL_API_SECRET tidak di-set.
+    const internalSecret = process.env.INTERNAL_API_SECRET;
+    if (token && internalSecret && safeEqual(token, internalSecret)) {
+      return { id: 'automation-admin', role: 'internal' };
     }
 
-    // 2. Browser Session Check (Optimized)
+    // 2. Browser Session Check
     const cookieStore = await cookies();
     const supabaseBrowser = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -27,32 +36,26 @@ export async function checkAuth() {
       }
     );
 
-    const { data: { user: sessionUser } } = await supabaseBrowser.auth.getUser();
-    
-    if (!sessionUser && token) {
-        // Fallback ke token manual jika cookie tidak ada
-        const { data: { user: tokenUser } } = await supabase.auth.getUser(token);
-        if (tokenUser) return tokenUser;
+    let { data: { user } } = await supabaseBrowser.auth.getUser();
+
+    // Fallback ke token manual jika cookie tidak ada
+    if (!user && token) {
+      const { data } = await supabase.auth.getUser(token);
+      user = data.user;
     }
 
-    if (sessionUser) {
-      // JALUR KILAT: Super Admin Email (No DB lookup needed)
-      const vvipEmails = ['simleyy08@gmail.com', 'admin@kulla.com', 'kullaoleholehbanua@gmail.com'];
-      if (vvipEmails.includes(sessionUser.email?.toLowerCase() || '')) {
-        return sessionUser;
-      }
+    if (!user) return null;
 
-      // Jalur Biasa: Cek Profil
-      const { data: profile } = await supabase
-        .from('admin_profiles')
-        .select('id')
-        .eq('user_id', sessionUser.id)
-        .maybeSingle();
-      
-      if (profile) return sessionUser;
-    }
+    // User yang login tetap HARUS admin, apa pun jalur loginnya
+    if (isSuperAdminEmail(user.email)) return user;
 
-    return null;
+    const { data: profile } = await supabase
+      .from('admin_profiles')
+      .select('id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    return profile ? user : null;
   } catch (error) {
     return null;
   }

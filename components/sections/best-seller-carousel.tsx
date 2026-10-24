@@ -83,8 +83,8 @@ export function BestSellerCarousel({ products, content }: BestSellerCarouselProp
                   <div className="absolute bottom-6 left-6 right-6 transform translate-y-2 group-hover:translate-y-0 transition-transform duration-500">
                     <p className="text-kulla-gold-400 font-bold text-xs uppercase tracking-widest mb-1">{product.category}</p>
                     <h3 className="text-white font-display font-black text-xl sm:text-2xl leading-tight mb-2">{product.name}</h3>
-                    <div className="_priceComponent_1dnvn_14">
-                      <p className="text-white/80 font-bold text-lg _mainPrice_1dnvn_52">Rp {product.price.toLocaleString('id-ID')}</p>
+                    <div className="price-component">
+                      <p className="text-white/80 font-bold text-lg main-price">Rp {product.price.toLocaleString('id-ID')}</p>
                     </div>
                     
                     <Link 

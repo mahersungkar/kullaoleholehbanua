@@ -6,6 +6,9 @@ import Image from 'next/image'
 import { ChevronRight, Calendar, User } from 'lucide-react'
 import { Metadata } from 'next'
 
+// Selalu ambil data terbaru agar artikel baru dari admin langsung tampil
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Blog & Artikel | Kulla Oleh-Oleh Banua',
   description: 'Temukan cerita, inspirasi, dan informasi seputar warisan budaya Kalimantan dan produk oleh-oleh khas Banua.',

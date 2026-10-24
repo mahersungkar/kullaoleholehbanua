@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin as supabase } from '@/lib/supabase-admin';
 import { checkAuth } from '@/lib/api-auth';
+import { serverError } from '@/lib/api-error';
 import { z } from 'zod';
 
 const articleSchema = z.object({
@@ -29,8 +30,8 @@ export async function GET() {
     }));
 
     return NextResponse.json(articles);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return serverError(error, '/api/articles');
   }
 }
 
@@ -71,13 +72,12 @@ export async function POST(request: Request) {
     }
 
     if (result.error) {
-      console.error('Supabase Error:', result.error);
-      return NextResponse.json({ error: result.error.message }, { status: 500 });
+      return serverError(result.error, '/api/articles');
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return serverError(error, '/api/articles');
   }
 }
 
@@ -91,7 +91,7 @@ export async function DELETE(request: Request) {
     const { error } = await supabase.from('articles').delete().eq('id', id);
     if (error) throw error;
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return serverError(error, '/api/articles');
   }
 }

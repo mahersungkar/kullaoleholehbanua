@@ -16,3 +16,11 @@ node_modules
 .DS_Store
 .vercel
 .env*.local
+
+# Local scripts & build artifacts (may contain secrets — never commit)
+final_fix_env.js
+scratch/
+scratch-test-db.js
+test-*.js
+tsconfig.tsbuildinfo
+__pycache__/

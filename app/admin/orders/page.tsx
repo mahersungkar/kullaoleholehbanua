@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { ShoppingBag, Calendar, User, MapPin, Loader2, ArrowLeft } from 'lucide-react'
+import { useState, useEffect, useMemo } from 'react'
+import { ShoppingBag, Calendar, User, MapPin, Loader2, ArrowLeft, Search } from 'lucide-react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
@@ -23,10 +23,20 @@ interface Order {
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     fetchOrders()
   }, [])
+
+  const filteredOrders = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return orders.filter(o =>
+      (statusFilter === 'all' || o.status === statusFilter) &&
+      (!q || o.customer.name?.toLowerCase().includes(q) || o.customer.phone?.includes(q) || o.id.toLowerCase().includes(q))
+    )
+  }, [orders, statusFilter, search])
 
   const fetchOrders = async () => {
     setIsLoading(true)
@@ -40,7 +50,8 @@ export default function AdminOrdersPage() {
       })
       if (!res.ok) throw new Error()
       const data = await res.json()
-      setOrders(data.reverse() || [])
+      // API sudah mengurutkan dari pesanan terbaru
+      setOrders(data || [])
     } catch {
       toast.error('Gagal mengambil data pesanan')
     } finally {
@@ -91,13 +102,39 @@ export default function AdminOrdersPage() {
       </div>
 
       <div className="bg-white rounded-[2.5rem] shadow-sm border border-gray-100 p-8">
-        <h2 className="text-xl font-black text-kulla-emerald-900 uppercase tracking-tight flex items-center gap-3 mb-8">
-          <ShoppingBag className="text-kulla-gold-500" /> Semua Pesanan
-        </h2>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
+          <h2 className="text-xl font-black text-kulla-emerald-900 uppercase tracking-tight flex items-center gap-3">
+            <ShoppingBag className="text-kulla-gold-500" /> Semua Pesanan
+            <span className="text-sm font-bold text-gray-400">({filteredOrders.length})</span>
+          </h2>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari nama, no. WA, atau ID..."
+                className="w-full sm:w-64 pl-9 pr-4 py-2 rounded-full border border-gray-200 text-sm focus:outline-none focus:border-kulla-emerald-700"
+              />
+            </div>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-4 py-2 rounded-full border border-gray-200 text-sm font-bold text-gray-600 focus:outline-none focus:border-kulla-emerald-700 cursor-pointer"
+            >
+              <option value="all">Semua Status</option>
+              <option value="pending">Pending</option>
+              <option value="processing">Diproses</option>
+              <option value="completed">Selesai</option>
+              <option value="cancelled">Dibatalkan</option>
+            </select>
+          </div>
+        </div>
 
         <div className="space-y-4">
-          {orders.length > 0 ? (
-            orders.map((order) => (
+          {filteredOrders.length > 0 ? (
+            filteredOrders.map((order) => (
               <div key={order.id} className="group p-5 bg-gray-50 hover:bg-white border border-transparent hover:border-gray-100 rounded-3xl transition-all duration-300 flex flex-col gap-4">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-100 pb-4">
                   <div className="flex items-start gap-4">
@@ -170,7 +207,7 @@ export default function AdminOrdersPage() {
           ) : (
             <div className="text-center py-20 bg-gray-50 rounded-3xl border border-dashed border-gray-200">
               <ShoppingBag className="mx-auto text-gray-300 mb-4" size={48} />
-              <p className="text-gray-400 font-bold uppercase tracking-widest text-xs">Belum ada pesanan tercatat</p>
+              <p className="text-gray-400 font-bold uppercase tracking-widest text-xs">{orders.length > 0 ? 'Tidak ada pesanan yang cocok' : 'Belum ada pesanan tercatat'}</p>
             </div>
           )}
         </div>

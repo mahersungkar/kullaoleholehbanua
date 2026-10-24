@@ -2,6 +2,9 @@ import { MetadataRoute } from 'next'
 import { getProducts, productUrl } from '@/lib/products'
 import { getArticles } from '@/lib/articles'
 
+// Perbarui sitemap tiap 1 jam agar produk/artikel baru ikut terindeks
+export const revalidate = 3600
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://kullaoleholehbanua.com'
 
@@ -37,10 +40,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/cart`,
+      url: `${baseUrl}/articles`,
       lastModified: new Date(),
-      changeFrequency: 'monthly' as const,
-      priority: 0.3,
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
     },
   ]
 

@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin as supabase } from '@/lib/supabase-admin';
 import { checkAuth } from '@/lib/api-auth';
+import { serverError } from '@/lib/api-error';
 
 export async function GET() {
   try {
@@ -18,8 +19,8 @@ export async function GET() {
     }, {});
 
     return NextResponse.json(siteContent);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return serverError(error, '/api/site-content');
   }
 }
 
@@ -62,12 +63,7 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    console.error('Site Content Update Error:', error);
-    return NextResponse.json({ 
-      error: error.message || 'Unknown server error',
-      stack: error.stack,
-      details: error
-    }, { status: 500 });
+  } catch (error) {
+    return serverError(error, '/api/site-content');
   }
 }

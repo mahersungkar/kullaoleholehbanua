@@ -1,6 +1,8 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin as supabase } from '@/lib/supabase-admin';
+import { checkAuth } from '@/lib/api-auth';
+import { serverError } from '@/lib/api-error';
 import { z } from 'zod';
 
 // Skema Validasi Sesuai SQL Bos
@@ -26,15 +28,15 @@ export async function GET() {
 
     if (error) throw error;
     return NextResponse.json(data);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return serverError(error, '/api/banners');
   }
 }
 
 export async function POST(request: Request) {
-  // SEMENTARA BYPASS AUTH UNTUK DEBUGGING
-  // const user = await checkAuth();
-  // if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!(await checkAuth())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
 
   try {
     const body = await request.json();
@@ -73,18 +75,19 @@ export async function POST(request: Request) {
     }
 
     if (result.error) {
-      console.error('SUPABASE DB ERROR:', result.error);
-      return NextResponse.json({ error: `DB Error: ${result.error.message} (Code: ${result.error.code})` }, { status: 500 });
+      return serverError(result.error, '/api/banners');
     }
     
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    console.error('Banners API Crash:', error);
-    return NextResponse.json({ error: `Server Crash: ${error.message}` }, { status: 500 });
+  } catch (error) {
+    return serverError(error, '/api/banners');
   }
 }
 
 export async function DELETE(request: Request) {
+  if (!(await checkAuth())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -93,7 +96,7 @@ export async function DELETE(request: Request) {
     const { error } = await supabase.from('banners').delete().eq('id', id);
     if (error) throw error;
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return serverError(error, '/api/banners');
   }
 }

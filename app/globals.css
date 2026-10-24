@@ -203,7 +203,7 @@ html, body {
 }
 
 /* ——— Price Component Styling Override ——— */
-._priceComponent_1dnvn_14 ._mainPrice_1dnvn_52 {
+.price-component .main-price {
   color: var(--tagprice-regular-onlight-typography-price) !important;
   font-family: var(--tagprice-regular-onlight-typography-text-family), Helvetica, Arial, sans-serif;
   font-size: var(--tagprice-regular-onlight-typography-text-size);
@@ -217,7 +217,7 @@ html, body {
 }
 
 /* Allow overriding text-size dynamically depending on container context */
-._priceComponent_1dnvn_14 {
+.price-component {
   display: inline-flex;
   align-items: center;
   gap: var(--tagprice-sale-onlight-spacing-gap-price-to-discount);

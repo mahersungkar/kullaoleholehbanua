@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin/', '/api/'],
+      disallow: ['/admin/', '/api/', '/cart', '/order-success', '/login'],
     },
     sitemap: 'https://kullaoleholehbanua.com/sitemap.xml',
   }

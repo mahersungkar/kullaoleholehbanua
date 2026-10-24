@@ -10,6 +10,10 @@ import { ArrowLeft, Trash2, Plus, Minus, Store, ChevronRight, Loader2, ShoppingB
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { productUrl } from '@/lib/products'
+import { toast } from 'sonner'
+
+// Nomor HP Indonesia: 08xx / 628xx / +628xx, 9–15 digit
+const PHONE_PATTERN = /^(\+?62|0)8\d{7,12}$/
 
 export default function CartPage() {
   const { items, updateQuantity, removeFromCart, clearCart } = useCart()
@@ -63,11 +67,15 @@ export default function CartPage() {
 
   const handleCheckoutWhatsApp = async () => {
     if (selectedItems.length === 0) {
-      alert('Pilih minimal satu produk untuk checkout')
+      toast.error('Pilih minimal satu produk untuk checkout')
       return
     }
-    if (!customerInfo.name || !customerInfo.phone || !customerInfo.address) {
-      alert('Mohon lengkapi nama, nomor telepon, dan alamat Anda')
+    if (!customerInfo.name.trim() || !customerInfo.phone.trim() || !customerInfo.address.trim()) {
+      toast.error('Mohon lengkapi nama, nomor telepon, dan alamat Anda')
+      return
+    }
+    if (!PHONE_PATTERN.test(customerInfo.phone.replace(/[\s-]/g, ''))) {
+      toast.error('Nomor WhatsApp tidak valid. Contoh: 081234567890')
       return
     }
 
@@ -78,9 +86,8 @@ export default function CartPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customer: customerInfo,
-          items: selectedItems,
-          total: selectedTotal,
+          customer: { ...customerInfo, phone: customerInfo.phone.replace(/[\s-]/g, '') },
+          items: selectedItems.map(item => ({ id: item.id, quantity: item.quantity })),
           notes: orderNotes
         })
       })
@@ -88,22 +95,29 @@ export default function CartPage() {
       const data = await response.json()
       
       if (data.success) {
-        // 2. Save to localStorage for success page
+        // 2. Save to localStorage for success page (pakai harga resmi dari server)
+        const confirmedItems = data.items.map((item: { product_name: string; price: number; quantity: number }) => ({
+          name: item.product_name,
+          price: item.price,
+          quantity: item.quantity,
+        }))
         localStorage.setItem('lastOrderId', data.orderId)
-        localStorage.setItem('lastOrderItems', JSON.stringify(selectedItems))
-        localStorage.setItem('lastOrderTotal', selectedTotal.toString())
+        localStorage.setItem('lastOrderItems', JSON.stringify(confirmedItems))
+        localStorage.setItem('lastOrderTotal', String(data.total))
         
         // 3. Clear cart or just selected items
         selectedItems.forEach(item => removeFromCart(item.id))
         
         // 4. Redirect to Success Page
         router.push('/order-success')
+      } else if (response.status === 429) {
+        toast.error(data.error || 'Terlalu banyak permintaan, coba lagi sebentar.')
       } else {
         throw new Error('Failed to log order')
       }
     } catch (err) {
       console.error(err)
-      alert('Terjadi kesalahan saat memproses pesanan. Silakan coba lagi.')
+      toast.error('Terjadi kesalahan saat memproses pesanan. Silakan coba lagi.')
     } finally {
       setIsSubmitting(false)
     }
@@ -221,8 +235,8 @@ export default function CartPage() {
                               {item.name}
                             </h3>
                           </Link>
-                          <div className="_priceComponent_1dnvn_14 cart-item-price mb-2">
-                            <p className="text-xs text-kulla-gold-600 font-bold _mainPrice_1dnvn_52">
+                          <div className="price-component cart-item-price mb-2">
+                            <p className="text-xs text-kulla-gold-600 font-bold main-price">
                               Rp {item.price.toLocaleString('id-ID')}
                             </p>
                           </div>
@@ -230,8 +244,8 @@ export default function CartPage() {
                           {/* Subtotal Mobile */}
                           <div className="sm:hidden text-xs font-bold text-kulla-emerald-900 flex items-center gap-1">
                             <span>Subtotal:</span>
-                            <span className="_priceComponent_1dnvn_14 cart-item-price">
-                              <span className="font-bold text-kulla-gold-600 _mainPrice_1dnvn_52">
+                            <span className="price-component cart-item-price">
+                              <span className="font-bold text-kulla-gold-600 main-price">
                                 Rp {(item.price * item.quantity).toLocaleString('id-ID')}
                               </span>
                             </span>
@@ -312,14 +326,14 @@ export default function CartPage() {
               <div className="space-y-3 pt-6 border-t border-gray-100">
                 <div className="flex justify-between text-sm text-gray-500 font-medium">
                   <span>Subtotal ({selectedIds.size} barang)</span>
-                  <span className="_priceComponent_1dnvn_14 cart-item-price">
-                    <span className="_mainPrice_1dnvn_52">Rp {selectedTotal.toLocaleString('id-ID')}</span>
+                  <span className="price-component cart-item-price">
+                    <span className="main-price">Rp {selectedTotal.toLocaleString('id-ID')}</span>
                   </span>
                 </div>
                 <div className="flex justify-between items-center pt-4 border-t border-gray-100">
                   <span className="font-bold text-kulla-emerald-900">Total Harga</span>
-                  <div className="_priceComponent_1dnvn_14 cart-total-price">
-                    <span className="font-display font-black text-2xl text-kulla-gold-600 _mainPrice_1dnvn_52">
+                  <div className="price-component cart-total-price">
+                    <span className="font-display font-black text-2xl text-kulla-gold-600 main-price">
                       Rp {selectedTotal.toLocaleString('id-ID')}
                     </span>
                   </div>

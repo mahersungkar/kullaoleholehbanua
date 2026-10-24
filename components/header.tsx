@@ -395,8 +395,8 @@ export function Header({ initialProducts, initialCategories }: HeaderProps) {
                         <h4 className="font-bold text-[11px] text-kulla-emerald-900 uppercase tracking-wider mb-1 line-clamp-1 group-hover:text-kulla-gold-600 transition-colors">
                           {product.name}
                         </h4>
-                        <div className="_priceComponent_1dnvn_14 cart-item-price">
-                          <p className="text-[10px] text-gray-500 font-medium tracking-widest _mainPrice_1dnvn_52">
+                        <div className="price-component cart-item-price">
+                          <p className="text-[10px] text-gray-500 font-medium tracking-widest main-price">
                             IDR {product.price.toLocaleString('id-ID')}
                           </p>
                         </div>
@@ -516,8 +516,8 @@ export function Header({ initialProducts, initialCategories }: HeaderProps) {
                       <div className="flex flex-col justify-center">
                         <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-0.5">{product.category}</p>
                         <h4 className="font-bold text-sm text-black group-hover:underline line-clamp-1">{product.name}</h4>
-                        <div className="_priceComponent_1dnvn_14 cart-item-price mt-1">
-                          <p className="text-sm font-bold text-black _mainPrice_1dnvn_52">
+                        <div className="price-component cart-item-price mt-1">
+                          <p className="text-sm font-bold text-black main-price">
                             IDR {product.price.toLocaleString('id-ID')}
                           </p>
                         </div>

@@ -3,6 +3,7 @@ import { Barlow, Montserrat } from 'next/font/google'
 import './globals.css'
 import { CartProvider } from '@/context/cart-context'
 import { FloatingWhatsApp } from '@/components/floating-whatsapp'
+import { Toaster } from 'sonner'
 
 const barlow = Barlow({
   subsets: ['latin'],
@@ -100,6 +101,7 @@ export default function RootLayout({
           {children}
           <FloatingWhatsApp />
         </CartProvider>
+        <Toaster position="top-center" richColors closeButton />
       </body>
     </html>
   )
