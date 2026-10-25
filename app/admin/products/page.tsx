@@ -894,9 +894,9 @@ export default function AdminProductsPage() {
                 <p className="font-medium">Belum ada produk. Silahkan tambah produk baru.</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-auto max-h-[calc(100vh-12rem)]">
                 <table className="w-full text-left border-collapse">
-                  <thead>
+                  <thead className="sticky top-0 z-10">
                     <tr className="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
                       <th className="p-4 font-semibold w-[34%] min-w-[280px]">Foto & Info Produk</th>
                       <th className="p-4 font-semibold w-[17%] whitespace-nowrap">Kategori</th>

@@ -1,6 +1,6 @@
 'use client'
     
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { 
@@ -27,15 +27,69 @@ const MENU_ITEMS = [
   { href: '/admin/settings', label: 'Pengaturan', icon: Settings },
 ]
 
+const SIDEBAR_MIN = 80
+const SIDEBAR_MAX = 400
+const SIDEBAR_DEFAULT = 256
+// Below this width only icons are shown
+const SIDEBAR_COMPACT = 160
+
 export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [isSidebarHidden, setIsSidebarHidden] = useState(false)
+  const [sidebarWidth, setSidebarWidth] = useState(SIDEBAR_DEFAULT)
+  const [isResizing, setIsResizing] = useState(false)
   const pathname = usePathname()
+
+  useEffect(() => {
+    try {
+      setIsSidebarHidden(localStorage.getItem('admin-sidebar-hidden') === '1')
+      const saved = Number(localStorage.getItem('admin-sidebar-width'))
+      if (saved >= SIDEBAR_MIN && saved <= SIDEBAR_MAX) setSidebarWidth(saved)
+    } catch {}
+  }, [])
+
+  // Drag the sidebar's right edge left/right to resize it
+  const startResize = (e: React.PointerEvent) => {
+    e.preventDefault()
+    setIsResizing(true)
+    let width = sidebarWidth
+    const onMove = (ev: PointerEvent) => {
+      width = Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, ev.clientX))
+      setSidebarWidth(width)
+    }
+    const onUp = () => {
+      setIsResizing(false)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      try { localStorage.setItem('admin-sidebar-width', String(width)) } catch {}
+    }
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+  }
+
+  const isCompact = sidebarWidth < SIDEBAR_COMPACT
 
   const closeMenu = () => setIsMobileMenuOpen(false)
 
-  const SidebarContent = () => (
+  // Mobile opens the drawer; desktop slides the sidebar in/out so content gets the full width
+  const toggleMenu = () => {
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+      setIsSidebarHidden(hidden => {
+        try { localStorage.setItem('admin-sidebar-hidden', hidden ? '0' : '1') } catch {}
+        return !hidden
+      })
+    } else {
+      setIsMobileMenuOpen(true)
+    }
+  }
+
+  const SidebarContent = ({ compact = false }: { compact?: boolean }) => (
     <>
-      <div className="h-28 flex items-center justify-center border-b border-white/10 p-6">
+      <div className={`h-28 shrink-0 flex items-center justify-center border-b border-white/10 ${compact ? 'p-3' : 'p-6'}`}>
         <Link href="/admin" onClick={closeMenu} className="relative w-full h-full">
           <Image
             src="/kulla_logo.png"
@@ -47,7 +101,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
         </Link>
       </div>
       
-      <nav className="flex-1 py-6 px-4 space-y-2 overflow-y-auto">
+      <nav className={`flex-1 py-6 space-y-2 ${compact ? 'px-3' : 'px-4'}`}>
         {MENU_ITEMS.map((item) => {
           const isActive = pathname === item.href
           return (
@@ -55,31 +109,33 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
               key={item.label}
               href={item.href}
               onClick={closeMenu}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-sm font-semibold ${
+              title={compact ? item.label : undefined}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-sm font-semibold ${compact ? 'justify-center' : ''} ${
                 isActive 
                   ? 'bg-kulla-gold-500 text-kulla-emerald-900 shadow-lg shadow-kulla-gold-500/20' 
                   : 'text-white/70 hover:text-white hover:bg-white/10'
               }`}
             >
               <item.icon size={18} className={isActive ? 'text-kulla-emerald-900' : 'text-kulla-gold-500'} />
-              {item.label}
+              {!compact && item.label}
             </Link>
           )
         })}
       </nav>
 
-      <div className="p-4 border-t border-white/10">
+      <div className={`shrink-0 border-t border-white/10 ${compact ? 'p-3' : 'p-4'}`}>
         <Link 
           href="/admin/profile" 
           onClick={closeMenu}
-          className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors text-sm font-semibold mb-2 ${
+          title={compact ? 'Profil Admin' : undefined}
+          className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors text-sm font-semibold mb-2 ${compact ? 'justify-center' : ''} ${
             pathname === '/admin/profile' ? 'bg-white/10 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'
           }`}
         >
           <User size={18} />
-          Profil Admin
+          {!compact && 'Profil Admin'}
         </Link>
-        <LogoutButton />
+        <LogoutButton compact={compact} />
       </div>
     </>
   )
@@ -87,9 +143,30 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-gray-50 flex">
       {/* Desktop Sidebar */}
-      <aside className="w-64 bg-kulla-emerald-900 text-white flex flex-col hidden lg:flex fixed inset-y-0 left-0 z-50">
-        <SidebarContent />
+      <aside
+        style={{ width: sidebarWidth }}
+        className={`bg-kulla-emerald-900 text-white flex-col hidden lg:flex fixed inset-y-0 left-0 z-50 overflow-y-auto overflow-x-hidden ${
+          isResizing ? '' : 'transition-transform duration-300 ease-in-out'
+        } ${isSidebarHidden ? '-translate-x-full' : 'translate-x-0'}`}
+      >
+        <SidebarContent compact={isCompact} />
       </aside>
+
+      {/* Desktop resize handle — drag left/right */}
+      {!isSidebarHidden && (
+        <div
+          onPointerDown={startResize}
+          onDoubleClick={() => {
+            setSidebarWidth(SIDEBAR_DEFAULT)
+            try { localStorage.setItem('admin-sidebar-width', String(SIDEBAR_DEFAULT)) } catch {}
+          }}
+          style={{ left: sidebarWidth - 4 }}
+          title="Geser untuk mengubah lebar menu (klik 2x untuk reset)"
+          className="hidden lg:block fixed inset-y-0 z-[55] w-2 cursor-col-resize group"
+        >
+          <div className={`mx-auto h-full w-0.5 transition-colors ${isResizing ? 'bg-kulla-gold-500' : 'bg-transparent group-hover:bg-kulla-gold-500/70'}`} />
+        </div>
+      )}
 
       {/* Mobile Sidebar Overlay */}
       <div 
@@ -101,7 +178,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Sidebar Drawer */}
       <aside 
-        className={`lg:hidden fixed inset-y-0 left-0 z-[70] w-72 bg-kulla-emerald-900 text-white flex flex-col transition-transform duration-300 ease-in-out transform ${
+        className={`lg:hidden fixed inset-y-0 left-0 z-[70] w-72 bg-kulla-emerald-900 text-white flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out transform ${
           isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none invisible'
         }`}
       >
@@ -114,13 +191,17 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col min-w-0 lg:pl-64">
+      <main
+        style={{ '--sidebar-w': `${isSidebarHidden ? 0 : sidebarWidth}px` } as React.CSSProperties}
+        className={`flex-1 flex flex-col min-w-0 lg:pl-[var(--sidebar-w)] ${isResizing ? '' : 'transition-[padding] duration-300 ease-in-out'}`}
+      >
         {/* Topbar */}
         <header className="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-8 sticky top-0 z-40">
           <div className="flex items-center gap-4">
             <button 
-              onClick={() => setIsMobileMenuOpen(true)}
-              className="lg:hidden p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+              onClick={toggleMenu}
+              title={isSidebarHidden ? 'Tampilkan menu' : 'Sembunyikan menu'}
+              className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
             >
               <Menu size={24} />
             </button>
